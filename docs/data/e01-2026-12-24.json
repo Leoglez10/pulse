@@ -1,0 +1,312 @@
+{
+  "schema": "pulse.compiler/1",
+  "started": "2026-12-24T19:39:53.528704+00:00",
+  "system": "Darwin",
+  "arch": "arm64",
+  "os": "27.2.1",
+  "python": "3.14.6",
+  "cpu_count": 8,
+  "command": [
+    "blood",
+    "build",
+    "--dev",
+    "-o",
+    "../worker"
+  ],
+  "blocks": 5,
+  "sizes": [
+    24,
+    249
+  ],
+  "samples": [
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 0,
+      "case": "fresh",
+      "verified": true,
+      "build_ns": 665339834,
+      "value": 24
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 1,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 30047375,
+      "value": 24
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 1,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 247063000,
+      "value": 25
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 1,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 216961084,
+      "value": 49
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 2,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 26055125,
+      "value": 49
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 2,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 209142875,
+      "value": 73
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 2,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 250943000,
+      "value": 74
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 3,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 29709292,
+      "value": 74
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 3,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 242298708,
+      "value": 75
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 3,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 248187083,
+      "value": 99
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 4,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 30929791,
+      "value": 99
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 4,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 357294375,
+      "value": 123
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 4,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 245918875,
+      "value": 124
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 5,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 21889458,
+      "value": 124
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 5,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 235325541,
+      "value": 125
+    },
+    {
+      "functions": 24,
+      "lines": 104,
+      "block": 5,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 256804416,
+      "value": 149
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 0,
+      "case": "fresh",
+      "verified": true,
+      "build_ns": 495341375,
+      "value": 249
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 1,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 23793208,
+      "value": 249
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 1,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 261432375,
+      "value": 250
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 1,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 284600875,
+      "value": 499
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 2,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 28803291,
+      "value": 499
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 2,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 256244958,
+      "value": 748
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 2,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 266749292,
+      "value": 749
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 3,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 28201666,
+      "value": 749
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 3,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 262516542,
+      "value": 750
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 3,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 261921166,
+      "value": 999
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 4,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 28207833,
+      "value": 999
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 4,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 376069042,
+      "value": 1248
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 4,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 273387417,
+      "value": 1249
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 5,
+      "case": "unchanged",
+      "verified": true,
+      "build_ns": 23942250,
+      "value": 1249
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 5,
+      "case": "leaf",
+      "verified": true,
+      "build_ns": 260428500,
+      "value": 1250
+    },
+    {
+      "functions": 249,
+      "lines": 1004,
+      "block": 5,
+      "case": "shared",
+      "verified": true,
+      "build_ns": 256907083,
+      "value": 1499
+    }
+  ],
+  "compiler": "blood 0.0.22 (#609f4152, store vintage #97d9c993)"
+}

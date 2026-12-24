@@ -39,7 +39,7 @@ Blood is a design constraint. The experiment can reject a claim about Blood or a
 | Study | Experimental unit | Evidence required to advance |
 | --- | --- | --- |
 | E00 · feasibility | One edited greeting and a child-process swap | Returned value, old worker liveliness and compiler identity. [Observed](research.md). |
-| E01 · compiler | A build of one generated package | Exact fixture size, scenario, compiler, raw times and executable output check. |
+| E01 · compiler | A build of one generated package | Pilot complete. [Raw JSON](data/e01-2026-12-24.json) includes all 32 builds, their scenario and output checks. |
 | E02 · transport | A request and a replacement under load | Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
 | E03 · window | A visible update in a persistent WKWebView | Native window identity, document nonce, counter and observed pixels. |
 | E04 · comparison | A paired edit in matched applications | Tauri first, then Electrobun and Electron; separate same-host control. |
@@ -55,6 +55,29 @@ Observe one fresh-package build per size. Then measure five blocks, each contain
 The pilot tests the instrument, not a performance threshold. Report medians, not a credible population tail from five trials. Only after checking correctness, expand to 10k, 50k and 100k lines in separate sessions. Randomize size order, include multiple independent packages, measure diagnostic latency and peak memory, and contrast synthetic fan-out with realistic command modules. Use the [comparison rules](benchmarks.md) for confirmatory runs.
 
 ## 5. Analysis and limitations
+
+### E01 · compiler pilot, 2026-12-24
+
+All **32 of 32** generated executables returned the expected sum. Final package checks and lints passed. Times below are compiler wall time in milliseconds, rounded to one decimal. The first value per row is a single observation. Each remaining value is the median of five observations.
+
+| Source lines | Fresh package (n=1) | Unchanged | Leaf edit | Shared edit |
+| ---: | ---: | ---: | ---: | ---: |
+| 104 | 665.3 | 29.7 | 245.9 | 248.2 |
+| 1,004 | 495.3 | 28.2 | 262.5 | 261.9 |
+
+**Interpretation.** Median leaf-edit time increased by 16.6 ms between these two fixtures. The larger package's first build was faster, but size order was fixed and neither first build was replicated. Shared edits reached 357.3 and 376.1 ms respectively. Five samples cannot distinguish cache effects, machine variation and true scaling. The next run should counterbalance package order and repeat in independent sessions before increasing fixture size.
+
+**Reproduction.** Instrument revision `52e95f8862104ef26fed2881cc44c37c4ed60b98`, after protocol commit `2052538`. Run from the repository root:
+
+```sh
+python3 -B benchmarks/compiler.py --functions 24 249 --blocks 5
+```
+
+Machine: M1 Pro, 8 logical CPUs, 16 GiB, macOS 27.2.1 arm64, SDK 27.3, Apple Clang 21.0.0. Python 3.14.6 drove Blood 0.0.22 (compiler 609f4152, store 97d9c993). [Download the original report](data/e01-2026-12-24.json). For each size and case, take the median of `build_ns` and divide by 1,000,000. Keep the original sequence for order analysis.
+
+**Instrument limitations.** The initial test suite does not exercise a failure partway through a series, an incorrect binary result or a failed final check. A subprocess timeout can discard partial diagnostic text. Add these controls before using the instrument as a release gate.
+
+### E00 · earlier feasibility experiment
 
 E00 observed 298.9 ms median and 309.4 ms sample p95 across 20 changed builds through the first new worker reply. The experiment used Blood **0.0.19** and no watcher or browser. It also exposed a coalesced-read failure and permissive handling of an extra JSON field. Those negatives define E02 tests. E01 uses different inputs and a different compiler; comparing their medians would not measure the effect of an upgrade.
 
