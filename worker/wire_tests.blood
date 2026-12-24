@@ -1,0 +1,144 @@
+namespace worker.wire
+
+priv fn frame(body: str) -> std.bytes.Bytes {
+    let b = std.bytes.Bytes.new()
+    b.push_u32_be(body.len().to_u32())
+    b.push_str(body)
+    b
+}
+
+/// The reply bodies for one request body, or the violation it caused.
+priv fn ask(body: str) -> str {
+    let input = frame(body)
+    let out = std.bytes.Bytes.new()
+    let result = try serve(Registry { echo: false }, mut input, mut out)
+    if result is .Err(violation) { return "$violation" }
+    if out.is_empty() { return "" }
+    out.to_str_range(4, out.len()) ?? "not utf-8"
+}
+
+priv fn request(args: str) -> str {
+    "{\"v\":1,\"id\":\"7:1\",\"command\":\"greet\",\"args\":$args}"
+}
+
+priv fn argument_refused(args: str) -> bool {
+    ask(request(args)) == "{\"v\":1,\"id\":\"7:1\",\"ok\":false,\"error\":\"INVALID_ARGUMENT\"}"
+}
+
+test "greets in the documented wire format" {
+    assert ask(request("{\"name\":\"Leo\"}")) == "{\"v\":1,\"id\":\"7:1\",\"ok\":true,\"value\":\"Hello, Leo\"}"
+    assert ask(request("{\"name\":\"Léo 👋\"}")).contains("Hello, Léo 👋")
+    assert ask("{\"args\":{\"name\":\"Leo\"},\"command\":\"greet\",\"id\":\"a\",\"v\":1}").contains("Hello, Leo")
+}
+
+test "refuses arguments outside the closed schema and keeps serving" {
+    assert argument_refused("{}")
+    assert argument_refused("{\"name\":\"Leo\",\"admin\":true}")
+    assert argument_refused("{\"admin\":true,\"name\":\"Leo\"}")
+    assert argument_refused("{\"name\":\"Leo\",\"name\":\"Ada\"}")
+    assert argument_refused("{\"name\":\"Leo\",\"n\\u0061me\":\"Ada\"}")
+    assert argument_refused("{\"name\":12}")
+    assert argument_refused("{\"name\":null}")
+    assert argument_refused("{\"name\":{\"a\":{\"b\":[]}}}")
+    assert argument_refused("[\"Leo\"]")
+    assert argument_refused("{\"name\":\"\"}")
+    assert argument_refused("{\"name\":\"\\ud800\"}")
+}
+
+test "bounds a name by its decoded utf-8 bytes" {
+    let name = ""
+    for _ in 0..64 { name.push("é") }
+    assert ask(request("{\"name\":\"$name\"}")).contains("\"ok\":true")
+    assert argument_refused("{\"name\":\"${name}a\"}")
+}
+
+test "refuses unregistered commands, including echo in the product registry" {
+    assert ask("{\"v\":1,\"id\":\"1\",\"command\":\"echo\",\"args\":{\"payload\":\"x\"}}").contains("UNKNOWN_COMMAND")
+    assert ask("{\"v\":1,\"id\":\"1\",\"command\":\"shell\",\"args\":{}}").contains("UNKNOWN_COMMAND")
+}
+
+test "a broken envelope is a violation" {
+    let args = "{\"name\":\"Leo\"}"
+    for body in [
+        "", "null", "[]", "{", "{}", "greet",
+        "{\"v\":2,\"id\":\"1\",\"command\":\"greet\",\"args\":$args}",
+        "{\"v\":\"1\",\"id\":\"1\",\"command\":\"greet\",\"args\":$args}",
+        "{\"v\":1,\"v\":1,\"id\":\"1\",\"command\":\"greet\",\"args\":$args}",
+        "{\"v\":1,\"id\":\"1\",\"id\":\"2\",\"command\":\"greet\",\"args\":$args}",
+        "{\"v\":1,\"id\":\"1\",\"command\":\"greet\",\"args\":$args,\"origin\":\"x\"}",
+        "{\"v\":1,\"id\":1,\"command\":\"greet\",\"args\":$args}",
+        "{\"v\":1,\"id\":\"\",\"command\":\"greet\",\"args\":$args}",
+        "{\"v\":1,\"id\":\"1\",\"command\":\"greet\"}",
+        "{\"v\":1,\"id\":\"1\",\"command\":\"greet\",\"args\":$args}{}",
+        "{\"v\":1,\"id\":\"1\",\"command\":\"greet\",\"args\":$args} x",
+    ] {
+        assert ask(body) == "Violation.Envelope"
+    }
+}
+
+test "deep nesting is refused without a crash" {
+    let deep = ""
+    for _ in 0..8000 { deep.push("[") }
+    assert ask(request("{\"name\":$deep}")) == "Violation.Envelope"
+    for _ in 0..8000 { deep.push("]") }
+    let answer = ask(request("{\"name\":$deep}"))
+    assert answer == "Violation.Envelope" || answer.contains("INVALID_ARGUMENT")
+}
+
+test "invalid utf-8 is a violation" {
+    let input = std.bytes.Bytes.new()
+    input.push_u32_be(2)
+    input.push_byte(0xc3)
+    input.push_byte(0x28)
+    let out = std.bytes.Bytes.new()
+    let result = try serve(Registry { echo: false }, mut input, mut out)
+    assert result is .Err(.NotUtf8)
+}
+
+test "one byte at a time and all at once give the same replies" {
+    let stream = std.bytes.Bytes.new()
+    for name in ["Leo", "Ada", "Zoë"] { stream.push_bytes(frame(request("{\"name\":\"$name\"}"))) }
+    let merged = std.bytes.Bytes.new()
+    let whole = std.bytes.Bytes.new()
+    whole.push_bytes(stream)
+    serve(Registry { echo: false }, mut whole, mut merged)?
+    assert whole.is_empty()
+    let split = std.bytes.Bytes.new()
+    let input = std.bytes.Bytes.new()
+    for i in 0..stream.len() {
+        input.push_byte(stream.view_of()[i])
+        serve(Registry { echo: false }, mut input, mut split)?
+    }
+    assert input.is_empty()
+    assert split.to_str()? == merged.to_str()?
+    assert merged.to_str()?.contains("Hello, Zoë")
+}
+
+test "an oversized length fails before its body arrives, after earlier replies" {
+    let input = frame(request("{\"name\":\"Leo\"}"))
+    input.push_u32_be(16385)
+    let out = std.bytes.Bytes.new()
+    let result = try serve(Registry { echo: false }, mut input, mut out)
+    assert result is .Err(.Oversized)
+    assert out.to_str_range(4, out.len())?.contains("Hello, Leo")
+}
+
+test "echo returns its payload at the frame limit and never exceeds it" {
+    let head = "{\"v\":1,\"id\":\"1\",\"command\":\"echo\",\"args\":{\"payload\":\""
+    let payload = ""
+    while head.len() + payload.len() + 3 < MAX_BODY { payload.push("a") }
+    let input = frame("$head$payload\"}}")
+    assert input.len() == MAX_BODY + 4
+    let out = std.bytes.Bytes.new()
+    serve(Registry { echo: true }, mut input, mut out)?
+    assert out.to_str_range(4, out.len())?.contains(payload)
+    assert out.len() <= MAX_BODY + 4
+}
+
+test "input that ends inside a frame is truncated" {
+    let input = std.bytes.Bytes.new()
+    finish(input)?
+    input.push_byte(0)
+    let result = try finish(input)
+    assert result is .Err(.Truncated)
+}

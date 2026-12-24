@@ -1,0 +1,37 @@
+namespace worker
+
+pub fn greet(name: str) -> str {
+    "Hello, $name"
+}
+
+/// Serves framed requests on standard input until it closes. Standard output carries frames only.
+/// Returns 2 when the peer breaks the protocol and 1 when a stream fails.
+pub fn run(registry: worker.wire.Registry) -> u8 needs { std.sys.Stdio } {
+    let input = std.bytes.Bytes.new()
+    let out = std.bytes.Bytes.new()
+    try {
+        worker.wire.ready(registry, mut out)
+        std.sys.Stdio.write_out(out)?
+        while std.sys.Stdio.read_in(mut input)? > 0 {
+            out.clear()
+            let broken = try worker.wire.serve(registry, mut input, mut out)
+            if !out.is_empty() { std.sys.Stdio.write_out(out)? }
+            if broken is .Err(violation) { return stop(violation) }
+        }
+        let ended = try worker.wire.finish(input)
+        if ended is .Err(violation) { return stop(violation) }
+        0
+    } catch {
+        std.sys.IoError { .. } => { std.sys.Stdio.eprintln("worker: stream failed"); 1 }
+    }
+}
+
+/// The diagnostic names the broken rule and never repeats the input.
+priv fn stop(violation: worker.wire.Violation) -> u8 needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("worker: protocol violation: $violation")
+    2
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    run(worker.wire.Registry { echo: false })
+}

@@ -1,0 +1,21 @@
+namespace worker
+
+priv const READY: str = "{\"v\":1,\"ready\":true,\"commands\":[\"greet\"]}"
+
+test "announces readiness, then exits cleanly when input closes" {
+    provide { std.sys.Stdio.Capture } {
+        assert main() == 0
+        assert std.sys.Stdio.CaptureControl.stdout_text()?.ends_with(READY)
+    }
+}
+
+test "a violation ends with status 2 and a diagnostic without the input" {
+    provide { std.sys.Stdio.Capture } {
+        std.sys.Stdio.CaptureControl.feed_text("\0\0\0\u{6}secret")
+        assert main() == 2
+        assert std.sys.Stdio.CaptureControl.stdout_text()?.ends_with(READY)
+        let diagnostic = std.sys.Stdio.CaptureControl.stderr_text()?
+        assert diagnostic.contains("protocol violation")
+        assert !diagnostic.contains("secret")
+    }
+}

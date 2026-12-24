@@ -1,0 +1,154 @@
+namespace worker.wire
+
+/// Largest frame body in either direction. The four-byte length is not counted.
+pub const MAX_BODY: u64 = 16384
+priv const HEADER: u64 = 4
+priv const MAX_ID: u64 = 64
+priv const MAX_NAME: u64 = 128
+
+/// The peer broke the protocol, so the next frame boundary cannot be trusted.
+@derive(Copy, Eq, Show)
+pub enum Violation { Oversized, NotUtf8, Envelope, Truncated }
+
+/// The commands an entry registers. `echo` exists only to measure the transport.
+@derive(Copy)
+pub struct Registry { pub echo: bool }
+
+priv struct Request {
+    id: str
+    command: str
+    args: Vec<u8>
+}
+
+/// Announces the protocol version and the registered commands.
+pub fn ready(registry: Registry, mut out: std.bytes.Bytes) {
+    let at = open_frame(mut out)
+    out.push_str("{\"v\":1,\"ready\":true,\"commands\":[\"greet\"")
+    if registry.echo { out.push_str(",\"echo\"") }
+    out.push_str("]}")
+    close_frame(mut out, at)
+}
+
+/// Answers every complete frame in `input`, keeps a partial tail and appends replies to `out`.
+/// Replies to earlier frames stay in `out` when a later frame fails.
+pub fn serve(registry: Registry, mut input: std.bytes.Bytes, mut out: std.bytes.Bytes) fails { Violation } {
+    let at: u64 = 0
+    while input.len() - at >= HEADER {
+        let length = body_length(input.view_of()[at..at + HEADER])
+        if length > MAX_BODY { fail .Oversized }
+        if input.len() - at - HEADER < length { break }
+        let start = at + HEADER
+        answer(registry, input.view_of()[start..start + length], mut out)?
+        at = start + length
+    }
+    input.consume(at)
+}
+
+/// Checks that the input ended between frames.
+pub fn finish(input: std.bytes.Bytes) fails { Violation } {
+    if !input.is_empty() { fail .Truncated }
+}
+
+priv fn body_length(header: [u8]) -> u64 {
+    let length: u64 = 0
+    for byte in header { length = length * 256 + byte.to_u64() }
+    length
+}
+
+priv fn answer(registry: Registry, body: [u8], mut out: std.bytes.Bytes) fails { Violation } {
+    try { std.bytes.validate_utf8(body)? } catch { std.Malformed { .. } => fail .NotUtf8 }
+    let request = try { decode(body)? } catch { std.json.Bad { .. } => fail .Envelope, std.Malformed { .. } => fail .Envelope }
+    if request.command == "greet" {
+        match one_string(request.args, "name") {
+            .Some(name) if !name.is_empty() && name.len() <= MAX_NAME => reply(request.id, worker.greet(name), mut out),
+            _ => refuse(request.id, "INVALID_ARGUMENT", mut out),
+        }
+    } else if registry.echo && request.command == "echo" {
+        match one_string(request.args, "payload") {
+            .Some(payload) => reply(request.id, payload, mut out),
+            .None => refuse(request.id, "INVALID_ARGUMENT", mut out),
+        }
+    } else {
+        refuse(request.id, "UNKNOWN_COMMAND", mut out)
+    }
+}
+
+/// Accepts exactly `v`, `id`, `command` and `args`, each once and in any order.
+priv fn decode(body: [u8]) -> Request fails { std.json.Bad, std.Malformed } {
+    let id: Option<str> = .None
+    let command: Option<str> = .None
+    let args: Option<Vec<u8>> = .None
+    let version = false
+    let fields = std.json.Cursor.new(body)
+    while fields.next_field()? is .Some(field) {
+        if field.key_eq("v") && !version {
+            if field.value.as_u64()? != 1 { fail std.Malformed { at: 0 } }
+            version = true
+        } else if field.key_eq("id") && id.is_none() {
+            id = .Some(text(field.value)?)
+        } else if field.key_eq("command") && command.is_none() {
+            command = .Some(text(field.value)?)
+        } else if field.key_eq("args") && args.is_none() {
+            args = .Some(std.slice.to_vec(field.value.raw()?))
+        } else {
+            fail std.Malformed { at: 0 }
+        }
+    }
+    if !version || !fields.at_end() { fail std.Malformed { at: 0 } }
+    let .Some(id) = id else { fail std.Malformed { at: 0 } }
+    let .Some(command) = command else { fail std.Malformed { at: 0 } }
+    let .Some(args) = args else { fail std.Malformed { at: 0 } }
+    if id.is_empty() || id.len() > MAX_ID { fail std.Malformed { at: 0 } }
+    Request { id, command, args }
+}
+
+/// The value of an object whose only member is the string `key`.
+priv fn one_string(args: [u8], key: str) -> Option<str> {
+    try {
+        let fields = std.json.Cursor.new(args)
+        let .Some(field) = fields.next_field()? else { return .None }
+        if !field.key_eq(key) { return .None }
+        let value = text(field.value)?
+        if fields.next_field()? is .Some(_) { return .None }
+        .Some(value)
+    } catch { std.json.Bad { .. } => .None }
+}
+
+/// Decodes a string and refuses unpaired surrogates instead of replacing them.
+priv fn text(value: std.json.Cursor) -> str fails { std.json.Bad } {
+    let pull = std.json.Pull.with_surrogates(value.raw()?, .Reject)
+    pull.read_str()?
+}
+
+priv fn reply(id: str, value: str, mut out: std.bytes.Bytes) {
+    let at = open_frame(mut out)
+    out.push_str("{\"v\":1,\"id\":")
+    std.json.push_str(mut out, id)
+    out.push_str(",\"ok\":true,\"value\":")
+    std.json.push_str(mut out, value)
+    out.push_str("}")
+    if out.len() - at - HEADER > MAX_BODY {
+        out.truncate(at)
+        refuse(id, "REPLY_TOO_LARGE", mut out)
+    } else {
+        close_frame(mut out, at)
+    }
+}
+
+priv fn refuse(id: str, code: str, mut out: std.bytes.Bytes) {
+    let at = open_frame(mut out)
+    out.push_str("{\"v\":1,\"id\":")
+    std.json.push_str(mut out, id)
+    out.push_str(",\"ok\":false,\"error\":\"$code\"}")
+    close_frame(mut out, at)
+}
+
+priv fn open_frame(mut out: std.bytes.Bytes) -> u64 {
+    let at = out.len()
+    out.push_u32_be(0)
+    at
+}
+
+priv fn close_frame(mut out: std.bytes.Bytes, at: u64) {
+    out.put_u32_be(at, (out.len() - at - HEADER).to_u32())
+}

@@ -1,0 +1,6 @@
+namespace worker.bench
+
+/// The same worker plus `echo`, for transport measurements only.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    worker.run(worker.wire.Registry { echo: true })
+}
