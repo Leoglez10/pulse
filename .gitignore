@@ -1,0 +1,11 @@
+# Local research notes may include private prompts.
+/odd/tasks/
+/.codegraph/
+.blood/
+__pycache__/
+.DS_Store
+_site/
+.env
+.env.*
+*.pem
+*.p12

@@ -1,0 +1,74 @@
+---
+title: "Pulse | Research notebook"
+---
+
+# Pulse: measuring the cost of changing a desktop application
+
+**Living research manuscript · study design and exploratory evidence · not peer reviewed**
+
+[Phase 0 report](research.md) · [Raw observations](phase-0.csv) · [Lab notebook](lab.md) · [Benchmark protocol](benchmarks.md) · [Publication checklist](publication.md)
+
+## Abstract
+
+A developer changes a backend function. How long until the existing window shows the correct result, and what work did the change invalidate? Pulse investigates this question with a required Blood backend and a web frontend on macOS arm64. The proposed design keeps the native host alive while rebuilding and replacing the backend. Our first experiment measured a reply over a pipe, not pixels. The next study separates compiler cost from process replacement, then adds the browser and an equivalent Tauri application. We report unsuccessful runs and negative results alongside improvements.
+
+## 1. Motivation and scope
+
+An edit that compiles quickly but loses a form, scroll position or in-flight operation imposes a recovery cost. Calling this a fast reload would measure only part of the developer's task. We therefore define a **successful edit** as a verified new result in the same window, with the old client state intact and no duplicate operation. A wrong or stale result counts as failure, never a faster sample.
+
+Blood is a design constraint. The experiment can reject a claim about Blood or a proposed architecture without replacing the language. Our prospective contribution is a reproducible way to attribute delay and state loss across compiler, process, bridge and UI boundaries. We have not established novelty or superiority.
+
+## 2. Prior work and competing explanations
+
+[Tauri, Wry and Tao](competitors.md) separate application management, embedded web content and event delivery. Electrobun provides typed calls and Wails generates bindings. Neutralinojs illustrates process separation. Neither typed IPC nor a system WebView alone distinguishes Pulse. A persistent host could improve recovery with any backend. We need both a product comparison and a same-host control to separate those explanations.
+
+[Kalibera and Jones (ISMM 2013)](https://kar.kent.ac.uk/33611/) motivate measuring variation at several levels. Repeating an edit within one process does not replicate a fresh toolchain session. [Maricq et al. (OSDI 2018)](https://www.usenix.org/conference/osdi18/presentation/maricq) motivate retaining hardware and execution context. These studies inform our method, not predictions about Blood.
+
+## 3. Questions and decisions
+
+| ID | Question | Evidence that would change the design |
+| --- | --- | --- |
+| RQ1 | How do size and dependency reach affect build time? | A shared edit that repeatedly exceeds the one-second p95 budget motivates changing package boundaries, then rerunning the same workload. |
+| RQ2 | Does keeping the shell alive shorten correct edit-to-pixel time? | A lost counter, stale reply or new document fails the trial. If process startup dominates, test batching or a linked control. |
+| RQ3 | Is the same React application faster than its Tauri counterpart? | Compare identical locked assets and data. If render time is unchanged but IPC improves, attribute the effect to the bridge, not React. |
+| RQ4 | Can an agent complete a verified task with less intervention? | Compare task success first, then wall time, cost, failed tool calls and human interventions. A shorter incorrect solution loses. |
+| RQ5 | Can a release reach a user in under two minutes? | Report tag-to-downloadable artifact and runner-only time separately. A queued or unsigned run cannot stand in for a signed public release. |
+
+## 4. Study register
+
+| Study | Experimental unit | Evidence required to advance |
+| --- | --- | --- |
+| E00 · feasibility | One edited greeting and a child-process swap | Returned value, old worker liveliness and compiler identity. [Observed](research.md). |
+| E01 · compiler | A build of one generated package | Exact fixture size, scenario, compiler, raw times and executable output check. |
+| E02 · transport | A request and a replacement under load | Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
+| E03 · window | A visible update in a persistent WKWebView | Native window identity, document nonce, counter and observed pixels. |
+| E04 · comparison | A paired edit in matched applications | Tauri first, then Electrobun and Electron; separate same-host control. |
+| E05 · delivery | One candidate release | Queue, dependency restore, build, verification, packaging, signing, notarization and artifact availability. |
+| E06 · agents | A fresh task attempt | Fixed prompt, model version, tool permissions, time budget and hidden functional acceptance checks. |
+
+### E01 protocol, recorded before the pilot
+
+Use the installed Blood 0.0.22 toolchain, development builds, no resident daemon and a fresh temporary package per size. Generate 24 and 249 reachable functions for roughly 100 and 1,000 nonblank source lines. Every function calls one shared function. Accumulate every return value and verify the printed sum **after** timing each compiler invocation. Generated source and output checking are outside the timed interval.
+
+Observe one fresh-package build per size. Then measure five blocks, each containing one unchanged build, one edit to a single leaf and one edit to the common function. Reverse edit order on alternating blocks. Keep file length fixed for edits, change the expected result each time and use the same output path. Time wall-clock elapsed with a monotonic clock. Keep the raw sequence, failures and actual line counts. Fresh package does not imply cold OS or compiler caches.
+
+The pilot tests the instrument, not a performance threshold. Report medians, not a credible population tail from five trials. Only after checking correctness, expand to 10k, 50k and 100k lines in separate sessions. Randomize size order, include multiple independent packages, measure diagnostic latency and peak memory, and contrast synthetic fan-out with realistic command modules. Use the [comparison rules](benchmarks.md) for confirmatory runs.
+
+## 5. Analysis and limitations
+
+E00 observed 298.9 ms median and 309.4 ms sample p95 across 20 changed builds through the first new worker reply. The experiment used Blood **0.0.19** and no watcher or browser. It also exposed a coalesced-read failure and permissive handling of an extra JSON field. Those negatives define E02 tests. E01 uses different inputs and a different compiler; comparing their medians would not measure the effect of an upgrade.
+
+Track edits that fail to compile separately from successful edits. Count timeouts, invalid outputs, lost state and missing measurements against the full denominator. For paired comparisons, report absolute differences and uncertainty by session. Do not pool individual messages as independent devices. Retain unsuccessful series; corrections get a new study revision and a reason.
+
+### Threats to validity
+
+- **Construct:** reply time is not paint time, source lines are not semantic complexity and agent tokens are not human satisfaction.
+- **Internal:** caches, power state, fixed size order, compiler optimizations and filesystem activity can confound differences. A fan-out edit need not recompile every caller.
+- **External:** one Apple Silicon machine cannot represent other systems. A generated arithmetic package is not a production application.
+- **Selection:** keep trial order, failed attempts and protocol changes. A new threshold after observing results starts a new hypothesis.
+
+## 6. Toward a thesis
+
+Separate the future thesis into research question and related work, design rationale, instrument validation, controlled comparisons, negative results and limitations. Archive the exact inputs with each reported table. Before a human developer study, obtain applicable institutional approval and consent; do not collect personal prompts, code or identifiers by default. Agent-only results cannot establish human usability.
+
+The [architecture decision](adr/0001-worker-boundary.md), [Blood feasibility matrix](blood-feasibility.md) and [source comparison](competitors.md) form the technical appendix. A future literature review should document search terms, inclusion criteria, editions and access dates; the engineering scan is not a systematic review.

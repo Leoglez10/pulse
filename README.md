@@ -10,6 +10,8 @@ There is **no installable framework, SDK or CLI** here. Phase 0 contains researc
 
 ## First result
 
+[Read the living research manuscript](docs/index.md) · [Study roadmap](ROADMAP.md) · [Publication plan](docs/publication.md)
+
 A small Blood worker was rebuilt and answered through a pipe in **298.9 ms median, 309.4 ms p95** across 20 edits on one M1 Pro. The old worker still answered. This excludes a watcher, WebKit and React. It is not an app reload benchmark or a win over Tauri.
 
 - [Read the technical report](docs/research.md) or [reproduce the probes](docs/lab.md).

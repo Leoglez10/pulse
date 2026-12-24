@@ -9,4 +9,4 @@ The test case is a developer who has a Vite frontend and native commands in Taur
 - Aim for `bun create pulse-app`, `bun pulse dev` and `bun pulse build`. These are design targets, **not runnable commands**. Keep web code under `src/` and the Blood package under `src-pulse/`.
 - Prefer OS WebViews and a small platform adapter. No required Rust toolchain, bundled Chromium, new DOM, CSS engine or component library.
 
-The project should stop or change direction if it cannot demonstrate a practical advantage after accounting for process startup, memory, validation and tooling. [What counts as evidence](benchmarks.md).
+Blood is required. If the results do not support a practical advantage after accounting for process startup, memory, validation and tooling, revise the architecture or the claim, not the language. [What counts as evidence](benchmarks.md).
