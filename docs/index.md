@@ -40,7 +40,7 @@ Blood is a design constraint. The experiment can reject a claim about Blood or a
 | --- | --- | --- |
 | E00 · feasibility | One edited greeting and a child-process swap | Returned value, old worker liveliness and compiler identity. [Observed](research.md). |
 | E01 · compiler | A build of one generated package | Pilot complete. [Raw JSON](data/e01-2026-12-24.json) includes all 32 builds, their scenario and output checks. |
-| E02 · transport | A request and a replacement under load | Pilot complete. [Raw JSON](data/e02-2026-12-24.json). Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
+| E02 · transport | A request and a replacement under load | Pilot complete. [Raw JSON](data/e02-2026-12-24.json) and [rerun](data/e02-2026-12-24-rerun.json). Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
 | E03 · window | A visible update in a persistent WKWebView | Native window identity, document nonce, counter and observed pixels. |
 | E04 · comparison | A paired edit in matched applications | Tauri first, then Electrobun and Electron; separate same-host control. |
 | E05 · delivery | One candidate release | Queue, dependency restore, build, verification, packaging, signing, notarization and artifact availability. |
@@ -107,11 +107,21 @@ Every registered rule passed. The transport may be attached to a bridge for the 
 
 The highest p95 of any worker session was 30.7 µs, far below the 1 ms rule. Most of a small exchange is the pipe, the scheduler and the driver, not the worker. The slowest single worker exchange took 569 µs; the slowest control exchange took 6.8 ms, so rare long pauses come from the system or the driver, not only from a worker.
 
-**Part C, replacement.** All 30 healthy candidates took over with 16 requests pending. The time from launch to a ready frame was 72.1 ms median and 78.0 ms p95, and the old worker had exited 72.9 ms after the launch at the median. Replies never paused for more than 3.4 ms during a healthy replacement, against a limit of 100 ms. All 30 bad candidates were refused while the old worker kept answering. Each of the 10 kills ended exactly 16 requests with `BACKEND_RESTARTED`, and service returned in 91.9 ms median. Of 4,346,813 requests, 4,346,653 got one correct reply and 160 got one rejection. None was lost, repeated or answered by the wrong worker.
+**Part C, replacement.** All 30 healthy candidates took over with 16 requests pending. The time from launch to a ready frame was 72.1 ms median and 78.0 ms p95, and the old worker had exited 72.9 ms after the launch at the median. The longest pause between replies in a healthy replacement was 7.9 ms, measured in the corrected rerun below, against a limit of 100 ms. All 30 bad candidates were refused while the old worker kept answering. Each of the 10 kills ended exactly 16 requests with `BACKEND_RESTARTED`, and service returned in 91.9 ms median. Of 4,346,813 requests, 4,346,653 got one correct reply and 160 got one rejection. None was lost, repeated or answered by the wrong worker.
+
+**Corrected rerun.** A code review after the pilot found that its pause figure (3.4 ms at most) was unreliable. It included the time to copy the candidate, and it missed a pause still open when the old worker had left. The instrument was fixed and the whole protocol was run again on the same day. Every rule passed again: 34 of 34 cases, 30 of 30 replacements, 30 of 30 bad candidates refused and 16 rejections in each of 10 kills, over 3,589,089 requests. The machine was busier (load average about 7), and exchanges were slower:
+
+| Payload | Control median | Worker median | Control p95 | Worker p95 |
+| ---: | ---: | ---: | ---: | ---: |
+| 32 B | 4.96 | 5.92 | 23.33 | 26.92 |
+| 1 KiB | 4.92 | 7.88 | 24.71 | 32.29 |
+| 8 KiB | 7.46 | 13.71 | 32.96 | 42.38 |
+
+The highest p95 of any worker session was 62.8 µs. Launch to ready took 68.0 ms median and 77.3 ms p95. The longest pause was 7.9 ms in a healthy replacement and 15.5 ms while a bad candidate was being refused. The first table and the benchmark lab keep the original pilot; the difference between the runs shows how much these timings depend on the state of the machine.
 
 **Interpretation.** Exchange cost is not a reason to reconsider the [process boundary](adr/0001-worker-boundary.md). Launching the candidate dominates a replacement. A separate probe of 20 new copies of the product worker, not part of the registered protocol, took 87.2 ms median on the first run of each copy and 11.1 ms on the second. That points to work macOS does the first time it runs a new file. Every rebuild produces a new file, so E03 should time first launch as its own step.
 
-**Reproduction.** Protocol commit `0bee188`, instrument revision `9f517cfa2cd47bcc7d9c10b3c6ffa0cf1607639d`. Run from the repository root:
+**Reproduction.** Protocol commit `0bee188`, instrument revision `9f517cfa2cd47bcc7d9c10b3c6ffa0cf1607639d`. The rerun used `85ae9cbb9562ca625f90248b7cbaf2ebc6514415`. Run from the repository root:
 
 ```sh
 python3 -B benchmarks/transport.py > e02.json

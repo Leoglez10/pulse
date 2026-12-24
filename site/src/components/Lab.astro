@@ -55,13 +55,12 @@ const e01Maximum = peak(measurements.e01.sizes.flatMap((scenario) => scenario.me
           <tr><th scope="row">Healthy workers promoted</th><td>{swap.promoted} of {swap.swaps}</td></tr>
           <tr><th scope="row">Bad candidates refused</th><td>{swap.refused} of {swap.faults}</td></tr>
           <tr><th scope="row">Launch to ready, median</th><td>{number(swap.ready.median)} ms</td></tr>
-          <tr><th scope="row">Longest pause between replies in a healthy swap</th><td>{number(swap.longestPause)} ms</td></tr>
           <tr><th scope="row">Requests answered once</th><td>{count(swap.replied)} of {count(swap.sent)}</td></tr>
           <tr><th scope="row">Requests rejected once, after {swap.crashes} forced crashes</th><td>{count(swap.rejected)}</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="source-line">Compiler: {e02.compiler}. Measured on battery power with other applications open.</p>
+    <p class="source-line">Compiler: {e02.compiler}. Measured on battery power with other applications open. The manuscript reports a slower rerun and the longest pause.</p>
   </div>
 
   <div class="study-panel" data-panel="e01" hidden>

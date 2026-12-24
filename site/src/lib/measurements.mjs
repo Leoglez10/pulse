@@ -103,7 +103,6 @@ export const measurements = {
       faults: faults.length,
       crashes: crashes.length,
       sent, replied, rejected, ready,
-      longestPause: Math.max(...swaps.map((swap) => swap.gap_ns / 1e6)),
     },
   },
 };

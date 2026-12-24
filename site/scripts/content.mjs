@@ -27,6 +27,7 @@ export const data = {
   'docs/phase-0.csv': 'data/phase-0.csv',
   'docs/data/e01-2026-12-24.json': 'data/e01-2026-12-24.json',
   'docs/data/e02-2026-12-24.json': 'data/e02-2026-12-24.json',
+  'docs/data/e02-2026-12-24-rerun.json': 'data/e02-2026-12-24-rerun.json',
 };
 
 /** Addresses of the earlier Jekyll site that still need to reach a page. */
