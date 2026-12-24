@@ -32,7 +32,7 @@ export default defineConfig({
       { label: 'Research', items: [
         { slug: 'manuscript', label: 'Manuscript' },
         { label: 'Hypotheses', link: '/manuscript/#3-questions-and-decisions' },
-        { label: 'Methodology', link: '/manuscript/#e02-protocol-recorded-before-the-pilot' },
+        { label: 'Methodology', link: '/manuscript/#e03-protocol-recorded-before-the-pilot' },
         { slug: 'research', label: 'Phase 0 findings', badge: exploratory },
         { slug: 'lab-notebook', label: 'Phase 0 notebook' },
         { label: 'Studies and editions', link: '/editions/' },

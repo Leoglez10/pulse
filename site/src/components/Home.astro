@@ -6,12 +6,12 @@ import { repository } from '../lib/repository.mjs';
 
 const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
 const register = studies(readFileSync(new URL('docs/index.md', repository), 'utf8'));
-const { e00, e01, e02 } = measurements;
-const reply = e00.metrics.find(({ key }) => key === 'edited_to_reply_ms');
+const { e01, e02, e03 } = measurements;
+const visible = e03.metrics.find(({ key }) => key === 'total');
 const large = e01.sizes.at(-1);
 const leaf = large.metrics.find(({ key }) => key === 'leaf');
 const results = [
-  { study: 'E00', value: reply.median.toFixed(1), unit: 'ms', note: `Median from saved edit to a verified worker reply, ${reply.n} edits.` },
+  { study: 'E03', value: visible.median.toFixed(1), unit: 'ms', note: `Median from saved edit to visible pixels, ${visible.n} edits of the only run that completed. An open defect sometimes hides an update.` },
   { study: 'E01', value: (leaf.median * 1000).toFixed(1), unit: 'ms', note: `Median build after a leaf edit at ${large.lines.toLocaleString('en-US')} lines, ${leaf.n} edits.` },
   { study: 'E02', value: `${e02.replacement.promoted}/${e02.replacement.swaps}`, unit: '', note: 'Workers replaced under load without a lost or repeated request.' },
 ];
@@ -27,7 +27,7 @@ const results = [
         <a class="primary-link" href={`${base}lab/`}>Explore the benchmark lab <span aria-hidden="true">↗</span></a>
         <a class="text-link" href={`${base}research/`}>Read the phase 0 report <span aria-hidden="true">→</span></a>
       </div>
-      <p class="hero-note"><span>STATUS</span> Evidence collected · prototype not yet built</p>
+      <p class="hero-note"><span>STATUS</span> Evidence collected · first prototype running on one Mac</p>
     </div>
 
     <figure class="instrument" aria-labelledby="instrument-caption">
@@ -54,7 +54,7 @@ const results = [
   <section class="results" aria-labelledby="results-title">
     <div class="section-heading">
       <h2 id="results-title">What the first<br /><span>measurements show.</span></h2>
-      <p class="architecture-intro">Three exploratory studies on one M1 Pro. They cover the compiler and a worker behind a pipe, not pixels in a window. <a href={`${base}lab/`}>See every observation</a></p>
+      <p class="architecture-intro">Four exploratory studies on one M1 Pro, from the compiler to the pixels of a window. None compares Pulse with another framework. <a href={`${base}lab/`}>See every observation</a></p>
     </div>
     <dl class="result-list">
       {results.map((result) => (
@@ -71,12 +71,12 @@ const results = [
 
   <section class="architecture" aria-labelledby="architecture-title">
     <div class="section-heading">
-      <div><p class="eyebrow">PROPOSED BOUNDARY / M1</p><h2 id="architecture-title">One edit path.<br /><span>Three clear responsibilities.</span></h2></div>
-      <p class="architecture-intro">The experiment keeps the interface, native host and replaceable worker distinct. This is a proposed shape to test, not a released framework.</p>
+      <div><p class="eyebrow">PROTOTYPE BOUNDARY / M1</p><h2 id="architecture-title">One edit path.<br /><span>Three clear responsibilities.</span></h2></div>
+      <p class="architecture-intro">The experiment keeps the interface, native host and replaceable worker distinct. A first prototype follows this shape. It is not a released framework.</p>
     </div>
     <figure class="architecture-figure" tabindex="0" aria-label="Architecture diagram; scroll horizontally on small screens">
       <svg class="architecture-svg" viewBox="0 0 1120 178" role="img" aria-labelledby="architecture-diagram-title architecture-diagram-description">
-        <title id="architecture-diagram-title">Proposed Pulse experiment architecture</title>
+        <title id="architecture-diagram-title">Pulse prototype architecture</title>
         <desc id="architecture-diagram-description">React in a web interface runs inside a WKWebView supervised by a Swift host, which communicates over framed pipes with a replaceable Blood worker. Arrows show the request and response boundary.</desc>
         <path class="arch-line" pathLength="1" d="M274 86H434M698 86H846" />
         <path class="arch-arrow" d="M420 78L434 86L420 94M832 78L846 86L832 94" />
@@ -91,7 +91,7 @@ const results = [
         <text class="arch-flow-label" x="354" y="72">FRAMED REQUEST</text><text class="arch-flow-label" x="354" y="137">REPLY</text>
         <text class="arch-flow-label" x="772" y="72">PIPE</text><text class="arch-flow-label" x="772" y="137">REPLY</text>
       </svg>
-      <figcaption><span>FIG. 02</span> Proposed macOS arm64 boundary · <a href={`${base}architecture/`}>Read the architecture notes <span aria-hidden="true">↗</span></a></figcaption>
+      <figcaption><span>FIG. 02</span> Prototype boundary on macOS arm64 · <a href={`${base}architecture/`}>Read the architecture notes <span aria-hidden="true">↗</span></a></figcaption>
     </figure>
   </section>
 

@@ -72,6 +72,22 @@ const e02Metrics = [...new Set(e02Source.latency.map((cell) => cell.payload))].s
 const { swaps, faults, crashes, sent, replied, rejected } = e02Source.replacement;
 const ready = summarize(swaps.map((swap) => swap.ready_ns / 1e6));
 
+const e03Source = JSON.parse(readFileSync(new URL('docs/data/e03-2026-12-24-run-2.json', repository), 'utf8'));
+const e03Sessions = e03Source.sessions.map((session) => session.edits.filter((edit) => !edit.warmup));
+const e03Edits = e03Sessions.flat();
+const e03Metrics = [
+  ['detect', 'Detect the change', ({ ns }) => ns.detected],
+  ['build', 'Build', ({ ns }) => ns.build_end - ns.build_start],
+  ['launch', 'First launch', ({ ns }) => ns.ready - ns.launch],
+  ['switch', 'Check and reply', ({ ns }) => ns.reply - ns.ready],
+  ['paint', 'Paint', ({ ns }) => ns.visible - ns.reply],
+  ['total', 'Save to visible', ({ ns }) => ns.visible],
+  ['relaunch', 'Second launch', (edit) => edit.relaunch_ns],
+].map(([key, label, time]) => {
+  const values = e03Sessions.map((edits) => summarize(edits.map((edit) => time(edit) / 1e6)).median);
+  return { key, label, unit: 'ms', values, n: e03Edits.length, median: summarize(values).median, p95: summarize(e03Edits.map((edit) => time(edit) / 1e6)).p95 };
+});
+
 export const measurements = {
   e00: {
     id: 'e00',
@@ -88,6 +104,16 @@ export const measurements = {
     description: 'Blood 0.0.22 on macOS arm64. Each case is shown only within its recorded source size.',
     sizes: e01Metrics,
     compiler: e01Source.compiler,
+  },
+  e03: {
+    id: 'e03',
+    title: 'E03 · from a saved edit to visible pixels',
+    source: 'docs/data/e03-2026-12-24-run-2.json',
+    metrics: e03Metrics,
+    compiler: e03Source.compiler,
+    kept: e03Edits.filter((edit) => !edit.problem).length,
+    edits: e03Edits.length,
+    faults: { passed: e03Source.failures.filter((item) => !item.problem).length, total: e03Source.failures.length },
   },
   e02: {
     id: 'e02',

@@ -9,11 +9,12 @@ const downloads = {
   e00: `${base}data/phase-0.csv`,
   e01: `${base}data/e01-2026-12-24.json`,
   e02: `${base}data/e02-2026-12-24.json`,
+  e03: `${base}data/e03-2026-12-24-run-2.json`,
 };
 const number = (value, digits = 1) => value.toFixed(digits);
 const peak = (metrics) => Math.max(...metrics.flatMap((metric) => metric.values)) * 1.05;
 // Both source sizes share one axis, so switching between them keeps bar lengths comparable.
-const { e02 } = measurements;
+const { e02, e03 } = measurements;
 const swap = e02.replacement;
 const count = (value) => value.toLocaleString('en-US');
 const e01Maximum = peak(measurements.e01.sizes.flatMap((scenario) => scenario.metrics));
@@ -21,18 +22,37 @@ const e01Maximum = peak(measurements.e01.sizes.flatMap((scenario) => scenario.me
 
 <section class="pulse-lab not-content" aria-labelledby="lab-heading">
   <header class="lab-intro">
-    <p class="eyebrow">Local evidence · three distinct studies</p>
+    <p class="eyebrow">Local evidence · four distinct studies</p>
     <h2 id="lab-heading">Measurements, in context</h2>
     <p>Explore the recorded observations without treating different experiments as a head-to-head benchmark.</p>
   </header>
 
   <div class="study-switch" role="group" aria-label="Choose a measurement study">
-    <button type="button" data-study="e02" aria-pressed="true">E02 · transport</button>
+    <button type="button" data-study="e03" aria-pressed="true">E03 · window</button>
+    <button type="button" data-study="e02" aria-pressed="false">E02 · transport</button>
     <button type="button" data-study="e01" aria-pressed="false">E01 · build scenarios</button>
     <button type="button" data-study="e00" aria-pressed="false">E00 · edit and reply</button>
   </div>
 
-  <div class="study-panel" data-panel="e02">
+  <div class="study-panel" data-panel="e03">
+    <div class="panel-heading">
+      <div><p class="eyebrow">E03 · 24 Dec 2026</p><h3>{e03.title}</h3></div>
+      <a class="download" href={downloads.e03} download>Download raw JSON <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="study-note">Where the time goes when a Blood file is saved and the result appears in the same window, in milliseconds. “Second launch” runs the same binary again and is not part of the total. Each dot is the median of one session of 10 edits.</p>
+    <Bars metrics={e03.metrics} maximum={peak(e03.metrics)} unit="ms" digits={1} dot="One session" />
+    <div class="table-scroll" role="region" tabindex="0" aria-labelledby="e03-caption">
+      <table>
+        <caption id="e03-caption">E03 timing: median of the session medians, and p95 over all edits</caption>
+        <thead><tr><th scope="col">Step</th><th scope="col">Edits</th><th scope="col">Median (ms)</th><th scope="col">p95 (ms)</th></tr></thead>
+        <tbody>{e03.metrics.map((metric) => <tr><th scope="row">{metric.label}</th><td>{metric.n}</td><td>{number(metric.median)}</td><td>{number(metric.p95)}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <p class="study-note">The page kept its counter, draft, scroll position and document in {e03.kept} of {e03.edits} edits, and {e03.faults.passed} of {e03.faults.total} provoked failures left the last good worker in service. This is the second of three runs, and the only one that completed. In the others, one session lost state and one update never became visible. That defect is open; the <a href={`${base}manuscript/#e03--window-pilot-2026-12-24`}>manuscript</a> explains it.</p>
+    <p class="source-line">Compiler: {e03.compiler}. Measured on battery power with other applications open.</p>
+  </div>
+
+  <div class="study-panel" data-panel="e02" hidden>
     <div class="panel-heading">
       <div><p class="eyebrow">E02 · 24 Dec 2026</p><h3>{e02.title}</h3></div>
       <a class="download" href={downloads.e02} download>Download raw JSON <span aria-hidden="true">↗</span></a>
@@ -147,6 +167,7 @@ const e01Maximum = peak(measurements.e01.sizes.flatMap((scenario) => scenario.me
   .lab-intro h2 { margin-block: .45rem; font-size: clamp(1.6rem, 5cqi, 2.4rem); letter-spacing: -.035em; }
   .lab-intro p:last-child { margin: 0; }
   .study-note { margin-block: .75rem; }
+  .study-note a { color: var(--lab-accent); }
   .lab-intro p:last-child, .study-note, .scope-note, .source-line { color: var(--lab-muted); }
   .study-switch { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 1.5rem; border-bottom: 1px solid var(--lab-rule); padding-bottom: 1rem; }
   .study-switch button, .scenario-picker + select { color: var(--lab-fg); font: inherit; }

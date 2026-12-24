@@ -1,6 +1,6 @@
 # Roadmap · prove one edit loop
 
-**Phase 0 — evidence collected.** [Local feasibility and limits](docs/research.md). **S1 · worker is done**: see the [E02 results](docs/index.md). There is no framework yet. The following is a proposed acceptance specification, not a feature list.
+**Phase 0 — evidence collected.** [Local feasibility and limits](docs/research.md). **S1 is done. S2 to S5 have a prototype that has not passed yet**: see the [E02 and E03 results](docs/index.md). An update is sometimes not shown in the window, and the cause is unknown. There is no framework yet. The following is the acceptance specification, not a feature list.
 
 ## Research track
 

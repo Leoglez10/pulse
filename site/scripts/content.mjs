@@ -28,6 +28,10 @@ export const data = {
   'docs/data/e01-2026-12-24.json': 'data/e01-2026-12-24.json',
   'docs/data/e02-2026-12-24.json': 'data/e02-2026-12-24.json',
   'docs/data/e02-2026-12-24-rerun.json': 'data/e02-2026-12-24-rerun.json',
+  'docs/data/e03-2026-12-24-run-1.json': 'data/e03-2026-12-24-run-1.json',
+  'docs/data/e03-2026-12-24-run-2.json': 'data/e03-2026-12-24-run-2.json',
+  'docs/data/e03-2026-12-24-run-3.json': 'data/e03-2026-12-24-run-3.json',
+  'docs/data/e03-2026-12-24-missed-update.json': 'data/e03-2026-12-24-missed-update.json',
 };
 
 /** Addresses of the earlier Jekyll site that still need to reach a page. */
@@ -70,7 +74,7 @@ export function convert(source, markdown, edition) {
 /** Read the study register from the manuscript so the site cannot drift from it. */
 export function studies(manuscript) {
   // Update when a study produces reviewed evidence. No study is Validated yet.
-  const status = { E00: 'Exploratory', E01: 'Exploratory', E02: 'Exploratory' };
+  const status = { E00: 'Exploratory', E01: 'Exploratory', E02: 'Exploratory', E03: 'Exploratory' };
   return [...manuscript.matchAll(/^\| (E\d\d) · ([^|]+?) \| ([^|]+?) \|/gm)]
     .map(([, id, name, unit]) => ({ id, name, unit, status: status[id] ?? 'Planned' }));
 }

@@ -1,6 +1,6 @@
 # Benchmark protocol · proposed
 
-Only the [worker microexperiment](research.md) has results. No Pulse app or competitor ranking exists. This protocol separates **framework experience** from **the effect of using Blood**.
+The [manuscript](index.md) has the results so far. No competitor has been measured. This protocol separates **framework experience** from **the effect of using Blood**.
 
 ## Fixtures and controls
 

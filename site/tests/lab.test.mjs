@@ -17,6 +17,15 @@ test('E00 medians and p95s match the raw 20-trial CSV', () => {
   ]);
 });
 
+test('E03 reports the second run by session, without warmups', () => {
+  const { metrics, kept, edits, faults } = measurements.e03;
+  const total = metrics.find(({ key }) => key === 'total');
+  assert.deepEqual([total.values.length, total.n, total.median.toFixed(1), total.p95.toFixed(1)], [5, 50, '384.2', '518.8']);
+  assert.equal(metrics.find(({ key }) => key === 'launch').median.toFixed(1), '112.5');
+  assert.equal(metrics.find(({ key }) => key === 'relaunch').median.toFixed(1), '3.2');
+  assert.deepEqual([kept, edits, faults], [50, 50, { passed: 40, total: 40 }]);
+});
+
 test('E02 summarizes sessions before combining them and accounts for every request', () => {
   const { metrics, conformance, replacement } = measurements.e02;
   assert.deepEqual(metrics.map(({ key, n, median, p95 }) => [key, n, median.toFixed(2), p95.toFixed(2)]), [

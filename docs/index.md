@@ -41,7 +41,7 @@ Blood is a design constraint. The experiment can reject a claim about Blood or a
 | E00 · feasibility | One edited greeting and a child-process swap | Returned value, old worker liveliness and compiler identity. [Observed](research.md). |
 | E01 · compiler | A build of one generated package | Pilot complete. [Raw JSON](data/e01-2026-12-24.json) includes all 32 builds, their scenario and output checks. |
 | E02 · transport | A request and a replacement under load | Pilot complete. [Raw JSON](data/e02-2026-12-24.json) and [rerun](data/e02-2026-12-24-rerun.json). Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
-| E03 · window | A visible update in a persistent WKWebView | Native window identity, document nonce, counter and observed pixels. |
+| E03 · window | A visible update in a persistent WKWebView | **Open defect, not passed**: [run 1, failed](data/e03-2026-12-24-run-1.json), [run 2, passed](data/e03-2026-12-24-run-2.json), [run 3, failed](data/e03-2026-12-24-run-3.json). Native window identity, document nonce, counter and observed pixels. |
 | E04 · comparison | A paired edit in matched applications | Tauri first, then Electrobun and Electron; separate same-host control. |
 | E05 · delivery | One candidate release | Queue, dependency restore, build, verification, packaging, signing, notarization and artifact availability. |
 | E06 · agents | A fresh task attempt | Fixed prompt, model version, tool permissions, time budget and hidden functional acceptance checks. |
@@ -108,6 +108,47 @@ python3 -B benchmarks/compiler.py --functions 24 249 --blocks 5
 Machine: M1 Pro, 8 logical CPUs, 16 GiB, macOS 27.2.1 arm64, SDK 27.3, Apple Clang 21.0.0. Python 3.14.6 drove Blood 0.0.22 (compiler 609f4152, store 97d9c993). [Download the original report](data/e01-2026-12-24.json). For each size and case, take the median of `build_ns` and divide by 1,000,000. Keep the original sequence for order analysis.
 
 **Instrument limitations.** The initial test suite does not exercise a failure partway through a series, an incorrect binary result or a failed final check. A subprocess timeout can discard partial diagnostic text. Add these controls before using the instrument as a release gate.
+
+### E03 · window pilot, 2026-12-24
+
+A saved Blood edit reached the pixels of the same window in **384 ms** median, and the page kept its state in all 50 measured edits of the second run. **E03 has not passed.** Of three full runs, only the second one completed. The first failed its state check and the third stopped because an update never became visible.
+
+**Open defect: an update is sometimes not shown.** In run 3, edit 8 of session 4 did not become visible within 15 s. Shorter repetitions under heavy CPU load failed the same way in some runs. The [one failure with a complete event trace](data/e03-2026-12-24-missed-update.json) shows that the change was detected, built and promoted, and that the host had the new worker's reply `R0102`. The window still did not show it. Frames recorded in two other failures kept arriving with the previous greeting, so the capture had not stopped. The update is therefore lost after the host receives the reply: in the bridge's delivery, in the page or in WebKit's painting. Which one is **unknown**. A separate loop of 208 edits under load, without the state checks and relaunches, did not reproduce it. All traced failures used a study window kept behind the others, with WebKit's occlusion detection switched off. Whether a normal window is affected is also unknown.
+
+The next step is to read the page's own greeting when an update is missed. If the page has the new text, the fault is in painting; if not, it is in delivery. The decision to advance to E04 waits for that.
+
+**Part A, isolation and bridge.** All 27 host tests passed, eight of them with a real WKWebView or its origin rules. They cover the denied ports, frames, windows, redirects and navigations, the closed argument schema, and stale or unsolicited replies. One result was unexpected: WebKit replaces an unpaired surrogate with U+FFFD before the host sees the text. The host therefore refuses every name that contains U+FFFD.
+
+**First run.** All 40 failure cases passed, but in one of five sessions the scroll position changed, and later the counter too. The window number, nonce and draft did not change, so the page was not reloaded. A person using the Mac could have scrolled and clicked the floating window, but the instrument did not record the values or block the pointer, so this cause is **not confirmed**. The window was then made to ignore the pointer, the instrument was made to record lost values, and the whole protocol was run again.
+
+**Part B, failures, second run.** All 40 cases passed: five each of a syntax error, a worker that exits at once, one that is never ready, one with another contract, a killed worker and five rapid edits, plus ten unchanged saves. The last healthy greeting stayed, the state was intact and one worker remained alive every time.
+
+**Part C, timing, second run.** The first value is the median of five session medians. The second is the p95 over all 50 edits. Times are in milliseconds.
+
+| Step | Median | p95 |
+| --- | ---: | ---: |
+| Save to change detected | 13.1 | 17.5 |
+| Development build | 247.0 | 370.6 |
+| Launch of the new worker to its ready frame | 112.5 | 129.5 |
+| Health check and switch | 1.1 | 1.3 |
+| Switch to the page's reply | 0.6 | 0.9 |
+| Reply to visible pixels | 8.4 | 11.9 |
+| **Save to visible pixels** | **384.2** | **518.8** |
+| Second launch of the same binary, outside the total | 3.2 | 3.8 |
+
+Host launch to the first visible greeting took 1,138 ms median over five sessions, including Vite and the first build. The slowest edit took 600 ms. In the first run, which was slower throughout, save to visible took 452 ms median and 575 ms p95, and one edit took 1,203 ms.
+
+**Interpretation, second run only.** The proposed limits hold in that run: the build p95 is under 1 s and the save-to-visible p95 is under 2 s. The build is about two thirds of the delay. Launching the new worker is 29%, under the registered threshold of one half, but nearly all of it is the cost of running a file for the first time: the same binary is ready in 3.2 ms the second time. macOS checks new executables when they first run, which is a likely cause that this study did not isolate. The bridge, the switch and React together cost about 10 ms.
+
+**Reproduction.** Protocol commit `7aa4ac8`, instrument `3f7b760` for the first run and `b5536fb` for the second. The program opens a window and needs screen recording permission. Run `bun install` in `ui/` first, then, from the repository root:
+
+```sh
+python3 -B benchmarks/window.py > e03.json
+```
+
+**Third run.** After the second run the study window was moved behind every other window, so that it does not disturb the person using the Mac. All 40 failure cases passed and the 34 measured edits before the stop kept their state. Median save to visible was 470 ms, and reply to visible rose from 8 to 41 ms. The machine was also busier, so the cause of that rise is not isolated.
+
+**Limits.** One small worker, one short edit and one machine, on battery with other applications open (load average 5 to 9), so the timings are exploratory. The study sets the state by script, not by hand. It checks color patches, not the letters. It did not measure whether the page stays responsive during a build. No other framework was measured, so nothing here shows an advantage over Tauri or any other tool.
 
 ### E02 · transport pilot, 2026-12-24
 
