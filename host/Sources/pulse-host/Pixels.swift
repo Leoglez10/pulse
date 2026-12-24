@@ -2,7 +2,7 @@ import HostCore
 import ScreenCaptureKit
 
 /// Watches the host's own window and reports the first composed frame that shows a greeting.
-final class Pixels: NSObject, SCStreamOutput {
+final class Pixels: NSObject, SCStreamOutput, SCStreamDelegate {
     private let trace: Trace
     private let queue = DispatchQueue(label: "pulse.pixels", qos: .userInteractive)
     private var stream: SCStream?
@@ -24,7 +24,7 @@ final class Pixels: NSObject, SCStreamOutput {
         configuration.colorSpaceName = CGColorSpace.sRGB
         configuration.minimumFrameInterval = CMTime(value: 1, timescale: 120)
         row = Int(window.frame.height - window.contentLayoutRect.height) + 10
-        let stream = SCStream(filter: SCContentFilter(desktopIndependentWindow: own), configuration: configuration, delegate: nil)
+        let stream = SCStream(filter: SCContentFilter(desktopIndependentWindow: own), configuration: configuration, delegate: self)
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
         self.stream = stream
@@ -52,6 +52,10 @@ final class Pixels: NSObject, SCStreamOutput {
             self.expected = nil
             trace("visible", ["value": expected.text, "shown": nanoseconds(time)])
         }
+    }
+
+    func stream(_ stream: SCStream, didStopWithError error: Error) {
+        trace("capture_stopped", ["code": (error as NSError).code])
     }
 
     /// Color conversion moves a level by a few units. Levels are 32 apart.

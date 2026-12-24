@@ -263,6 +263,9 @@ def main():
             try:
                 for row in failures(session, args.rounds):
                     report["failures"].append(row)
+            except ValueError:
+                report["last_events"] = session.events[-60:]
+                raise
             finally:
                 session.close()
             for number in range(1, args.sessions + 1):
@@ -275,6 +278,9 @@ def main():
                     for index in range(1, args.warmups + args.edits + 1):
                         result = edit(session, f"R{number:02}{index:02}")
                         row["edits"].append(dict(warmup=index <= args.warmups, **result))
+                except ValueError:
+                    report["last_events"] = session.events[-60:]
+                    raise
                 finally:
                     session.close()
         bad = [row for row in report["failures"] if row["problem"]]

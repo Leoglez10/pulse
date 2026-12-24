@@ -81,14 +81,18 @@ final class App {
 
         NSApplication.shared.setActivationPolicy(options.study ? .accessory : .regular)
         if options.study {
-            window.window.level = .floating  // WebKit stops painting a window that others cover.
+            stayBehind()
             window.window.ignoresMouseEvents = true  // Someone using the Mac must not change the page.
             listen()
         }
         let top = NSScreen.main?.visibleFrame.maxY ?? 800
         window.window.setFrameTopLeftPoint(NSPoint(x: 40, y: top - 40))
-        window.window.orderFrontRegardless()
-        if !options.study { NSApplication.shared.activate() }
+        if options.study {
+            window.window.orderBack(nil)
+        } else {
+            window.window.orderFrontRegardless()
+            NSApplication.shared.activate()
+        }
 
         reloader.start()
         server = try DevServer(folder: URL(fileURLWithPath: options.ui), port: options.port, onReady: { [self] in
@@ -120,6 +124,18 @@ final class App {
 
     // MARK: Study
 
+    /// Keeps the window behind every other one, so that a study does not disturb whoever uses the Mac.
+    private func stayBehind() {
+        window.window.level = NSWindow.Level(Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
+        window.window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        // WebKit stops painting a covered window. This private switch exists for tests like this one.
+        // The normal mode never uses it.
+        let keepPainting = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
+        guard window.web.responds(to: keepPainting) else { quit(1, "WebKit cannot paint a covered window") }
+        typealias Setter = @convention(c) (NSObject, Selector, Bool) -> Void
+        unsafeBitCast(window.web.method(for: keepPainting), to: Setter.self)(window.web, keepPainting, false)
+    }
+
     /// The study's driver sends one word per line. It is the parent process, never the page.
     private func listen() {
         Thread.detachNewThread { [weak self] in
@@ -148,7 +164,8 @@ final class App {
                   draft: document.getElementById('draft').value, scroll: scrollY,
                   nonce: document.querySelector('main').dataset.nonce };
                 """)
-            Events.write("state", ["page": page ?? [:], "window": window.window.windowNumber])
+            Events.write("state", ["page": page ?? [:], "window": window.window.windowNumber,
+                                   "covered": !window.window.occlusionState.contains(.visible)])
         case "greet":
             _ = await run("document.querySelector('form button').click()")
         case "relaunch":
