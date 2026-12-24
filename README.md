@@ -20,6 +20,19 @@ There is **no installable desktop framework or SDK** here. The repository contai
 - [Review the architecture](docs/architecture.md) and [why the worker is separate](docs/adr/0001-worker-boundary.md).
 - [See the first prototype's acceptance tests](ROADMAP.md) and [security constraints](SECURITY.md).
 
+## Research site preview
+
+`site/` builds these documents and datasets into an Astro Starlight site with search, a benchmark lab and frozen study editions. It is local only; the public pages still come from `docs/`. With Bun and Node installed:
+
+```sh
+cd site
+bun install --frozen-lockfile
+bun run dev     # http://localhost:4321/pulse/
+bun run check   # tests, build and internal links
+```
+
+Edit the Markdown and data at their original paths, then restart `dev`. Files under `site/src/content/docs/` are generated.
+
 ## What would make this worth building?
 
 A measurable improvement over existing tools and over another language in the same shell. See the [vision](docs/vision.md), [competitor source review](docs/competitors.md) and [benchmark design](docs/benchmarks.md). To challenge a result, start with the [contribution guide](CONTRIBUTING.md).

@@ -1,0 +1,50 @@
+---
+interface Metric { key: string; label: string; median: number; values: number[] }
+interface Props { metrics: Metric[]; maximum: number; unit: string; digits: number }
+
+const { metrics, maximum, unit, digits } = Astro.props;
+const position = (value: number) => `${(value / maximum) * 100}%`;
+---
+
+<!-- The adjacent table carries the same summaries for assistive technology. -->
+<div class="chart-frame" aria-hidden="true">
+  <p class="chart-key"><span class="key-bar"></span> Median <span class="key-dot"></span> One observation</p>
+  <ol class="bar-chart">
+    {metrics.map((metric) => (
+      <li class="bar-row">
+        <span class="bar-label">{metric.label}</span>
+        <span class="bar-track">
+          <span class="bar" style={{ width: position(metric.median) }} title={`Median: ${metric.median.toFixed(digits)} ${unit}`}></span>
+          {metric.values.map((value, index) => (
+            <span class="dot" style={{ left: position(value) }} title={`Observation ${index + 1}: ${value.toFixed(digits)} ${unit}`}></span>
+          ))}
+        </span>
+        <span class="bar-value">{metric.median.toFixed(digits)} {unit}</span>
+      </li>
+    ))}
+  </ol>
+  <div class="chart-axis"><span>0</span><span>{maximum.toFixed(digits === 1 ? 0 : 2)} {unit}</span></div>
+</div>
+
+<style>
+  .chart-frame { --columns: 11rem minmax(0, 1fr) 5.5rem; margin-block: 1.5rem; }
+  .chart-key { display: flex; align-items: center; gap: .45rem; margin: 0 0 1rem; color: var(--pulse-muted); font-size: .8rem; }
+  .key-bar { width: 1.1rem; height: .75rem; background: color-mix(in oklab, var(--pulse-accent) 45%, var(--sl-color-bg)); border-radius: 0 4px 4px 0; }
+  .key-dot { width: .5rem; height: .5rem; margin-left: .8rem; background: var(--pulse-accent); border-radius: 50%; }
+  .bar-chart { display: grid; gap: .35rem; list-style: none; margin: 0; padding: 0; }
+  .bar-row { display: grid; grid-template-columns: var(--columns); align-items: center; gap: .75rem; margin: 0; }
+  .bar-label { font-size: .88rem; }
+  .bar-track { position: relative; height: 2rem; border-left: 1px solid var(--pulse-muted); }
+  .bar { position: absolute; inset-block: .5rem; left: 0; background: color-mix(in oklab, var(--pulse-accent) 45%, var(--sl-color-bg)); border-radius: 0 4px 4px 0; }
+  .dot { position: absolute; top: 50%; width: .75rem; height: .75rem; translate: -50% -50%; background: var(--pulse-accent); border: 2px solid var(--sl-color-bg); border-radius: 50%; }
+  .dot:hover { z-index: 1; scale: 1.35; }
+  .bar-value { text-align: right; font: .8rem var(--pulse-mono); }
+  .chart-axis { display: flex; justify-content: space-between; margin: .5rem 6.25rem 0 11.75rem; border-top: 1px solid var(--pulse-rule); padding-top: .35rem; color: var(--pulse-muted); font: .75rem var(--pulse-mono); }
+  @container (max-width: 36rem) {
+    .bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6rem; }
+    .bar-value { grid-column: 2; grid-row: 1; }
+    .bar-track { grid-column: 1 / -1; grid-row: 2; }
+    .chart-axis { margin-inline: 0; }
+  }
+  @media (forced-colors: active) { .bar, .key-bar { background: GrayText; } .dot, .key-dot { background: CanvasText; } }
+</style>

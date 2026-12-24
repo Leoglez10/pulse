@@ -1,0 +1,67 @@
+/* Pulse identity: neutral paper and ink, with one signal red. */
+:root {
+  --pulse-accent: #ff7061;
+  --pulse-on-accent: #1c0906;
+  --pulse-muted: #a5a5ab;
+  --pulse-rule: #2d2e33;
+  --pulse-mono: var(--__sl-font-mono);
+  --pulse-serif: ui-serif, 'New York', Charter, Georgia, serif;
+
+  --sl-color-black: #0f1012;
+  --sl-color-gray-6: #17181b;
+  --sl-color-gray-5: #2d2e33;
+  --sl-color-gray-4: #55565d;
+  --sl-color-gray-3: #a5a5ab;
+  --sl-color-gray-2: #cfcfd3;
+  --sl-color-gray-1: #ededf0;
+  --sl-color-accent-low: #3a1512;
+  --sl-color-accent: #e5484d;
+  --sl-color-accent-high: #ffc9c2;
+  --sl-color-text-accent: var(--pulse-accent);
+  --sl-color-text-invert: var(--pulse-on-accent);
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+}
+
+:root[data-theme='light'] {
+  --pulse-accent: #b4232c;
+  --pulse-on-accent: #fff;
+  --pulse-muted: #5c5b60;
+  --pulse-rule: #dcd9d3;
+
+  --sl-color-black: #fcfbf9;
+  --sl-color-gray-7: #f6f4f0;
+  --sl-color-gray-6: #efede8;
+  --sl-color-gray-5: #dcd9d3;
+  --sl-color-gray-4: #8b898d;
+  --sl-color-gray-3: #5c5b60;
+  --sl-color-gray-2: #38373b;
+  --sl-color-gray-1: #232226;
+  --sl-color-white: #141316;
+  --sl-color-accent-low: #f8dedb;
+  --sl-color-accent: #b4232c;
+  --sl-color-accent-high: #6f1219;
+  --sl-color-text-accent: var(--pulse-accent);
+  --sl-color-text-invert: var(--pulse-on-accent);
+  --sl-color-bg-nav: var(--sl-color-black);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+}
+
+h1#_top {
+  font-family: var(--pulse-serif);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.sl-markdown-content :is(h2, h3, h4) { letter-spacing: -0.015em; text-wrap: balance; }
+.sl-markdown-content td { font-variant-numeric: tabular-nums; }
+[data-has-hero] { --sl-content-width: 76rem; }
+
+/* Status badges: outlined text, so a label never outweighs the page it describes. */
+:root { --pulse-exploratory: #f0b84a; --pulse-validated: #7fcf8f; }
+:root[data-theme='light'] { --pulse-exploratory: #855400; --pulse-validated: #1f6b33; }
+.sl-badge { background: transparent; border-color: currentColor; color: var(--pulse-muted); }
+.sl-badge.caution { color: var(--pulse-exploratory); }
+.sl-badge.success { color: var(--pulse-validated); }
+[aria-current='page'] > .sl-badge { color: inherit; }

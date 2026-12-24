@@ -1,0 +1,127 @@
+---
+const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
+---
+
+<div class="pulse-home" id="_top">
+  <section class="home-hero" aria-labelledby="pulse-home-title">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> PULSE / RESEARCH JOURNAL</p>
+      <h1 id="pulse-home-title">Measure the edit.<br /><em>Keep the window.</em></h1>
+      <p class="hero-lede">A macOS experiment in making a backend change visible without losing the interface that is already running.</p>
+      <div class="hero-actions">
+        <a class="primary-link" href={`${base}lab/`}>Explore the benchmark lab <span aria-hidden="true">↗</span></a>
+        <a class="text-link" href={`${base}research/`}>Read the phase 0 report <span aria-hidden="true">→</span></a>
+      </div>
+      <p class="hero-note"><span>STATUS</span> Evidence collected · prototype not yet built</p>
+    </div>
+
+    <figure class="instrument" aria-labelledby="instrument-caption">
+      <div class="instrument-head"><span>FIG. 01 / EDIT → RESPONSE</span><span>SCHEMATIC · NOT A MEASUREMENT</span></div>
+      <svg class="signal-svg" viewBox="0 0 620 365" role="img" aria-labelledby="signal-title signal-description">
+        <title id="signal-title">A schematic signal trace from source edit to worker reply</title>
+        <desc id="signal-description">A non-quantitative waveform crosses four labeled stages: edit, build, replace worker, and reply. Fine grid lines provide an instrument-panel reference.</desc>
+        <defs>
+          <pattern id="pulse-grid-small" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="currentColor" stroke-opacity=".09" stroke-width="1" /></pattern>
+          <pattern id="pulse-grid-large" width="120" height="120" patternUnits="userSpaceOnUse"><rect width="120" height="120" fill="url(#pulse-grid-small)" /><path d="M120 0H0V120" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="1" /></pattern>
+        </defs>
+        <rect x="22" y="24" width="576" height="302" fill="url(#pulse-grid-large)" />
+        <path class="signal-axis" d="M45 201H575M45 65V285" />
+        <path class="signal-wave" d="M45 201H100L116 201L132 184L148 218L164 142L180 251L196 88L212 274L228 201H310L327 201L343 175L359 226L375 128L391 257L407 168L423 201H485L502 201L518 184L534 218L550 201H575" />
+        <path class="signal-guide" d="M228 74V286M423 74V286" />
+        <circle class="signal-node" cx="148" cy="218" r="4" /><circle class="signal-node" cx="359" cy="226" r="4" /><circle class="signal-node" cx="534" cy="218" r="4" />
+        <g class="signal-label"><text x="53" y="303">01 / EDIT</text><text x="265" y="303">02 / REBUILD</text><text x="461" y="303">03 / REPLY</text></g>
+      </svg>
+      <figcaption id="instrument-caption"><span>THE QUESTION</span> Can a changed worker answer while the host and document stay alive?</figcaption>
+    </figure>
+  </section>
+
+  <section class="architecture" aria-labelledby="architecture-title">
+    <div class="section-heading">
+      <div><p class="eyebrow">PROPOSED BOUNDARY / M1</p><h2 id="architecture-title">One edit path.<br /><span>Three clear responsibilities.</span></h2></div>
+      <p class="architecture-intro">The experiment keeps the interface, native host and replaceable worker distinct. This is a proposed shape to test, not a released framework.</p>
+    </div>
+    <figure class="architecture-figure" tabindex="0" aria-label="Architecture diagram; scroll horizontally on small screens">
+      <svg class="architecture-svg" viewBox="0 0 1120 178" role="img" aria-labelledby="architecture-diagram-title architecture-diagram-description">
+        <title id="architecture-diagram-title">Proposed Pulse experiment architecture</title>
+        <desc id="architecture-diagram-description">React in a web interface runs inside a WKWebView supervised by a Swift host, which communicates over framed pipes with a replaceable Blood worker. Arrows show the request and response boundary.</desc>
+        <path class="arch-line" d="M274 86H434M698 86H846" />
+        <path class="arch-arrow" d="M420 78L434 86L420 94M832 78L846 86L832 94" />
+        <path class="arch-return" d="M434 112H274M846 112H698" />
+        <path class="arch-return-arrow" d="M288 104L274 112L288 120M712 104L698 112L712 120" />
+        <rect class="arch-box" x="24" y="26" width="250" height="118" />
+        <rect class="arch-box" x="434" y="26" width="264" height="118" />
+        <rect class="arch-box" x="846" y="26" width="250" height="118" />
+        <text class="arch-kicker" x="48" y="54">01 / INTERFACE</text><text class="arch-name" x="48" y="91">React</text><text class="arch-detail" x="48" y="119">supervised web origin</text>
+        <text class="arch-kicker" x="458" y="54">02 / NATIVE HOST</text><text class="arch-name" x="458" y="91">WKWebView · Swift</text><text class="arch-detail" x="458" y="119">window + worker lifecycle</text>
+        <text class="arch-kicker" x="870" y="54">03 / WORKER</text><text class="arch-name" x="870" y="91">Blood</text><text class="arch-detail" x="870" y="119">registered commands</text>
+        <text class="arch-flow-label" x="354" y="72">FRAMED REQUEST</text><text class="arch-flow-label" x="354" y="137">REPLY</text>
+        <text class="arch-flow-label" x="772" y="72">PIPE</text><text class="arch-flow-label" x="772" y="137">REPLY</text>
+      </svg>
+      <figcaption><span>FIG. 02</span> Proposed macOS arm64 boundary · <a href={`${base}architecture/`}>Read the architecture notes <span aria-hidden="true">↗</span></a></figcaption>
+    </figure>
+  </section>
+
+  <nav class="journal-links" aria-label="Research journal sections">
+    <a href={`${base}manuscript/`}><span class="link-number">01</span><span class="link-title">The manuscript</span><span class="link-note">Research, protocols, evidence</span><span class="link-arrow" aria-hidden="true">↗</span></a>
+    <a href={`${base}editions/`}><span class="link-number">02</span><span class="link-title">Study editions</span><span class="link-note">Versioned records and snapshots</span><span class="link-arrow" aria-hidden="true">↗</span></a>
+    <a href={`${base}roadmap/`}><span class="link-number">03</span><span class="link-title">The roadmap</span><span class="link-note">What must be proven next</span><span class="link-arrow" aria-hidden="true">↗</span></a>
+  </nav>
+</div>
+
+<style>
+  .pulse-home { --home-ink: var(--sl-color-white); --home-paper: var(--sl-color-bg); --home-accent: var(--pulse-accent); --home-muted: var(--pulse-muted); --home-rule: var(--pulse-rule); color: var(--home-ink); width: 100%; }
+  .home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .88fr); gap: clamp(2.5rem, 6vw, 7rem); align-items: center; padding: clamp(2rem, 5vw, 5.5rem) 0 clamp(4rem, 8vw, 8rem); border-bottom: 1px solid var(--home-rule); }
+  .hero-copy { max-width: 43rem; }
+  .eyebrow, .instrument-head, .hero-note, .instrument figcaption, .architecture-figure figcaption, .link-number, .link-note { font-family: var(--pulse-mono); text-transform: uppercase; letter-spacing: .075em; }
+  .eyebrow { display: flex; align-items: center; gap: .7rem; margin: 0 0 1.6rem; color: var(--home-muted); font-size: .72rem; }
+  .eyebrow-mark { width: .52rem; height: .52rem; background: var(--home-accent); display: inline-block; }
+  h1, h2 { font-family: var(--pulse-serif); font-weight: 600; letter-spacing: -.03em; margin: 0; }
+  h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.04; }
+  h1 em { font-style: normal; color: var(--home-muted); }
+  .hero-lede { font-size: clamp(1.05rem, 1.4vw, 1.28rem); line-height: 1.65; max-width: 34rem; margin: 1.7rem 0 2rem; color: var(--home-muted); }
+  .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.1rem 1.7rem; }
+  .primary-link, .text-link { text-decoration: none; }
+  .primary-link { display: inline-flex; gap: 2rem; align-items: center; padding: .95rem 1.1rem; color: var(--pulse-on-accent); background: var(--home-accent); font-size: .9rem; font-weight: 650; }
+  .primary-link:hover { filter: brightness(.92); }
+  .text-link { color: var(--home-ink); border-bottom: 1px solid var(--home-rule); padding: .65rem 0; font-size: .9rem; }
+  .text-link:hover, .architecture-figure a:hover { color: var(--home-accent); }
+  .primary-link:focus-visible, .text-link:focus-visible, .journal-links a:focus-visible, .architecture-figure a:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 4px; }
+  .hero-note { font-size: .72rem; color: var(--home-muted); margin: 2rem 0 0; }
+  .hero-note span { color: var(--home-accent); margin-right: .7rem; }
+  .instrument { border: 1px solid var(--home-rule); margin: 0; padding: .85rem .85rem .7rem; background: color-mix(in srgb, var(--home-paper) 96%, var(--home-ink)); }
+  .instrument-head { font-size: .72rem; color: var(--home-muted); display: flex; justify-content: space-between; gap: .5rem; }
+  .signal-svg { display: block; width: 100%; height: auto; margin: .65rem 0 .25rem; color: var(--home-muted); }
+  .signal-axis, .signal-guide { fill: none; stroke: currentColor; stroke-opacity: .27; stroke-width: 1; }
+  .signal-guide { stroke-dasharray: 3 5; }
+  .signal-wave { fill: none; stroke: var(--home-accent); stroke-width: 2.4; stroke-linejoin: bevel; stroke-linecap: square; }
+  .signal-node { fill: var(--home-paper); stroke: var(--home-accent); stroke-width: 2; }
+  .signal-label { fill: currentColor; font: 17px var(--pulse-mono); letter-spacing: .07em; }
+  .instrument figcaption { border-top: 1px solid var(--home-rule); padding: .75rem .2rem .1rem; color: var(--home-muted); font-size: .72rem; line-height: 1.7; }
+  .instrument figcaption span { color: var(--home-accent); margin-right: .7rem; }
+  .architecture { padding: clamp(3.8rem, 7vw, 7.2rem) 0; border-bottom: 1px solid var(--home-rule); }
+  .section-heading { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(15rem, .6fr); align-items: end; gap: 3rem; margin-bottom: 2.8rem; }
+  .section-heading .eyebrow { margin-bottom: 1rem; }
+  h2 { font-size: clamp(1.9rem, 3.4vw, 3rem); line-height: 1.1; }
+  h2 span { color: var(--home-muted); }
+  .architecture-intro { color: var(--home-muted); max-width: 28rem; line-height: 1.7; margin: 0 0 .2rem; }
+  .architecture-figure { margin: 0; border: 1px solid var(--home-rule); padding: clamp(.7rem, 2vw, 1.5rem); }
+  .architecture-figure:focus-visible { outline: 2px solid var(--home-accent); outline-offset: 4px; }
+  .architecture-svg { display: block; width: 100%; height: auto; color: var(--home-ink); }
+  .arch-box { fill: var(--home-paper); stroke: var(--home-rule); stroke-width: 1.2; }
+  .arch-line { stroke: var(--home-accent); stroke-width: 1.5; fill: none; }.arch-arrow, .arch-return-arrow { fill: var(--home-accent); }
+  .arch-return { stroke: var(--home-muted); stroke-width: 1; stroke-dasharray: 4 5; fill: none; }
+  .arch-kicker, .arch-detail, .arch-flow-label { fill: var(--home-muted); font: 12px var(--pulse-mono); letter-spacing: .04em; }
+  .arch-name { fill: var(--home-ink); font: 600 21px system-ui, sans-serif; letter-spacing: -.04em; }.arch-flow-label { text-anchor: middle; }
+  .architecture-figure figcaption { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; border-top: 1px solid var(--home-rule); padding: .8rem .1rem 0; margin-top: .2rem; color: var(--home-muted); font-size: .72rem; }
+  .architecture-figure figcaption > span { color: var(--home-accent); }
+  .architecture-figure a { color: var(--home-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .journal-links { display: grid; grid-template-columns: repeat(3, 1fr); padding: 2rem 0 3.5rem; }
+  .journal-links a { display: grid; grid-template-columns: 2.1rem 1fr 1.2rem; gap: .25rem .8rem; padding: 1rem 1rem 1rem 0; color: inherit; text-decoration: none; border-right: 1px solid var(--home-rule); }
+  .journal-links a + a { padding-left: 1.5rem; }.journal-links a:last-child { border-right: 0; }
+  .link-number { grid-row: 1 / span 2; color: var(--home-accent); font-size: .72rem; padding-top: .18rem; }
+  .link-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -.02em; }.link-note { color: var(--home-muted); font-size: .72rem; line-height: 1.5; }.link-arrow { grid-column: 3; grid-row: 1; justify-self: end; color: var(--home-accent); }
+  .journal-links a:hover .link-title { text-decoration: underline; text-decoration-color: var(--home-accent); text-underline-offset: .25em; }
+  @media (max-width: 850px) { .home-hero { grid-template-columns: 1fr; gap: 2.8rem; padding-top: 2.2rem; }.hero-copy { max-width: 52rem; }.instrument { max-width: 42rem; width: 100%; justify-self: center; }.section-heading { grid-template-columns: 1fr; gap: 1.2rem; }.journal-links { grid-template-columns: 1fr; }.journal-links a, .journal-links a + a { border-right: 0; border-bottom: 1px solid var(--home-rule); padding: 1rem 0; }.journal-links a:last-child { border-bottom: 0; } }
+  @media (max-width: 560px) { .eyebrow { font-size: .72rem; gap: .45rem; }h1 { font-size: clamp(2.2rem, 11.5vw, 4rem); }.hero-actions { align-items: flex-start; flex-direction: column; }.instrument { padding: .6rem; }.instrument-head { font-size: .72rem; }.architecture-figure { padding: .55rem; overflow-x: auto; }.architecture-svg { min-width: 60rem; }.architecture-figure figcaption { font-size: .72rem; } }
+  @media (prefers-reduced-motion: reduce) { .pulse-home *, .pulse-home *::before, .pulse-home *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+</style>

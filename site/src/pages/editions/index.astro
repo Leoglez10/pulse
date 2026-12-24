@@ -1,0 +1,41 @@
+---
+import { readFileSync } from 'node:fs';
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Badge } from '@astrojs/starlight/components';
+import { base, editions, github, studies } from '../../../scripts/content.mjs';
+import { repository } from '../../lib/repository.mjs';
+
+const register = studies(readFileSync(new URL('docs/index.md', repository), 'utf8'));
+const variant = { Exploratory: 'caution', Validated: 'success', Planned: 'note' } as const;
+const headings = [
+  { depth: 2, slug: 'register', text: 'Study register' },
+  { depth: 2, slug: 'frozen', text: 'Frozen editions' },
+];
+---
+
+<StarlightPage frontmatter={{ title: 'Studies and editions', description: 'Status of every Pulse study and the frozen reports.' }} headings={headings}>
+  <p>Each study answers a different question. E00 and E01 use different inputs and compiler versions, so they are separate records, not two versions of one benchmark.</p>
+
+  <h2 id="register">Study register</h2>
+  <ul>
+    <li><Badge text="Exploratory" variant="caution" /> Measured once in a local pilot. Supports no general claim.</li>
+    <li><Badge text="Validated" variant="success" /> Repeated in independent sessions under the comparison protocol. No study has reached this yet.</li>
+    <li><Badge text="Planned" variant="note" /> Defined, with no measurements.</li>
+  </ul>
+  <table>
+    <thead><tr><th scope="col">Study</th><th scope="col">Experimental unit</th><th scope="col">Status</th></tr></thead>
+    <tbody>
+      {register.map((study) => (
+        <tr><th scope="row">{study.id} · {study.name}</th><td>{study.unit}</td><td><Badge text={study.status} variant={variant[study.status]} /></td></tr>
+      ))}
+    </tbody>
+  </table>
+
+  <h2 id="frozen">Frozen editions</h2>
+  <p>A frozen edition keeps the report as it was written. Its links open the repository at the same revision. Corrections go in the current version.</p>
+  <ul>
+    {editions.map((edition) => (
+      <li><a href={`${base}editions/${edition.id}/`}>{edition.name}</a>, revision <a href={`${github}/tree/${edition.commit}`}><code>{edition.commit.slice(0, 7)}</code></a> (<a href={`${base}${edition.current}/`}>current version</a>)</li>
+    ))}
+  </ul>
+</StarlightPage>

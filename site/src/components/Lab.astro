@@ -1,0 +1,137 @@
+---
+import Bars from './Bars.astro';
+import { measurements } from '../lib/measurements.mjs';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const downloads = {
+  e00: `${base}data/phase-0.csv`,
+  e01: `${base}data/e01-2026-12-24.json`,
+};
+const number = (value, digits = 1) => value.toFixed(digits);
+const peak = (metrics) => Math.max(...metrics.flatMap((metric) => metric.values)) * 1.05;
+// Both source sizes share one axis, so switching between them keeps bar lengths comparable.
+const e01Maximum = peak(measurements.e01.sizes.flatMap((scenario) => scenario.metrics));
+---
+
+<section class="pulse-lab not-content" aria-labelledby="lab-heading">
+  <header class="lab-intro">
+    <p class="eyebrow">Local evidence · two distinct studies</p>
+    <h2 id="lab-heading">Measurements, in context</h2>
+    <p>Explore the recorded build and edit observations without treating different experiments as a head-to-head benchmark.</p>
+  </header>
+
+  <div class="study-switch" role="group" aria-label="Choose a measurement study">
+    <button type="button" data-study="e01" aria-pressed="true">E01 · build scenarios</button>
+    <button type="button" data-study="e00" aria-pressed="false">E00 · edit and reply</button>
+  </div>
+
+  <div class="study-panel" data-panel="e01">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">E01 · 24 Dec 2026</p>
+        <h3>{measurements.e01.title}</h3>
+      </div>
+      <a class="download" href={downloads.e01} download>Download raw JSON <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="study-note">{measurements.e01.description} Timings are seconds per build; one fresh-build observation is not a tail-latency estimate.</p>
+    <label class="scenario-picker" for="e01-scenario">Source size</label>
+    <select id="e01-scenario" data-scenario>
+      {measurements.e01.sizes.map((scenario) => <option value={scenario.functions}>{scenario.functions} functions · {scenario.lines} lines</option>)}
+    </select>
+    {measurements.e01.sizes.map((scenario, index) => (
+      <div class="scenario-panel" data-scenario-panel={scenario.functions} hidden={index !== 0}>
+        <p class="scenario-context">Recorded source: <strong>{scenario.functions} functions</strong> · {scenario.lines} lines</p>
+        <Bars metrics={scenario.metrics} maximum={e01Maximum} unit="s" digits={3} />
+        <div class="table-scroll" role="region" tabindex="0" aria-labelledby={`e01-${scenario.functions}-caption`}>
+          <table>
+            <caption id={`e01-${scenario.functions}-caption`}>Exact E01 build measurements for {scenario.functions} functions ({scenario.lines} lines)</caption>
+            <thead><tr><th scope="col">Scenario</th><th scope="col">Samples</th><th scope="col">Median (s)</th></tr></thead>
+            <tbody>{scenario.metrics.map((metric) => <tr><th scope="row">{metric.label}</th><td>{metric.n}</td><td>{number(metric.median, 9)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </div>
+    ))}
+    <p class="source-line">Compiler: {measurements.e01.compiler}</p>
+  </div>
+
+  <div class="study-panel" data-panel="e00" hidden>
+    <div class="panel-heading">
+      <div><p class="eyebrow">E00 · 20 paired trials</p><h3>{measurements.e00.title}</h3></div>
+      <a class="download" href={downloads.e00} download>Download raw CSV <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="study-note">One package on the recorded macOS arm64 environment. Values below are milliseconds; median and nearest-rank p95 are shown only for this 20-trial study.</p>
+    <Bars metrics={measurements.e00.metrics} maximum={peak(measurements.e00.metrics)} unit="ms" digits={1} />
+    <div class="table-scroll" role="region" tabindex="0" aria-labelledby="e00-caption">
+      <table>
+        <caption id="e00-caption">Exact E00 summaries from docs/phase-0.csv</caption>
+        <thead><tr><th scope="col">Measurement</th><th scope="col">Samples</th><th scope="col">Median (ms)</th><th scope="col">p95 (ms)</th></tr></thead>
+        <tbody>{measurements.e00.metrics.map((metric) => <tr><th scope="row">{metric.label}</th><td>{metric.n}</td><td>{number(metric.median)}</td><td>{number(metric.p95)}</td></tr>)}</tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="scope-note">These are separate questions, workloads and units, not comparable framework results. See each study's source and methodology before drawing conclusions.</p>
+</section>
+
+<script>
+  document.querySelectorAll('.pulse-lab').forEach((lab) => {
+    const studyButtons = lab.querySelectorAll('[data-study]');
+    const panels = lab.querySelectorAll('[data-panel]');
+    const selector = lab.querySelector('[data-scenario]');
+    const scenarios = lab.querySelectorAll('[data-scenario-panel]');
+
+    studyButtons.forEach((button) => button.addEventListener('click', () => {
+      studyButtons.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
+      panels.forEach((panel) => { panel.hidden = panel.dataset.panel !== button.dataset.study; });
+    }));
+    selector?.addEventListener('change', () => {
+      scenarios.forEach((panel) => { panel.hidden = panel.dataset.scenarioPanel !== selector.value; });
+    });
+  });
+</script>
+
+<style>
+  .pulse-lab {
+    --lab-bg: var(--sl-color-bg);
+    --lab-fg: var(--sl-color-white);
+    --lab-accent: var(--pulse-accent, #c33243);
+    --lab-muted: var(--pulse-muted, color-mix(in srgb, var(--sl-color-white) 68%, transparent));
+    --lab-rule: var(--pulse-rule, color-mix(in srgb, var(--sl-color-white) 16%, transparent));
+    container-type: inline-size;
+    color: var(--lab-fg);
+    background: var(--lab-bg);
+    border: 1px solid var(--lab-rule);
+    border-radius: 1rem;
+    padding: clamp(1rem, 3cqi, 2rem);
+  }
+  .lab-intro { max-width: 42rem; }
+  .eyebrow { color: var(--lab-accent); font: 700 .72rem/1.3 var(--pulse-mono, ui-monospace, monospace); letter-spacing: .08em; text-transform: uppercase; }
+  .lab-intro h2 { margin-block: .45rem; font-size: clamp(1.6rem, 5cqi, 2.4rem); letter-spacing: -.035em; }
+  .lab-intro p:last-child { margin: 0; }
+  .study-note { margin-block: .75rem; }
+  .lab-intro p:last-child, .study-note, .scope-note, .source-line { color: var(--lab-muted); }
+  .study-switch { display: flex; flex-wrap: wrap; gap: .55rem; margin-block: 1.5rem; border-bottom: 1px solid var(--lab-rule); padding-bottom: 1rem; }
+  .study-switch button, .scenario-picker + select { color: var(--lab-fg); font: inherit; }
+  .study-switch button { background: transparent; border: 1px solid var(--lab-rule); border-radius: 999px; padding: .55rem .9rem; cursor: pointer; }
+  .study-switch button[aria-pressed="true"] { background: var(--lab-accent); border-color: var(--lab-accent); color: var(--pulse-on-accent); }
+  :where(.pulse-lab a, .pulse-lab button, .pulse-lab select, .table-scroll):focus-visible { outline: 3px solid var(--lab-accent); outline-offset: 3px; }
+  .panel-heading { display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
+  .panel-heading h3 { margin: .3rem 0; font-size: 1.35rem; }
+  .download { color: var(--lab-accent); font-weight: 650; text-decoration-thickness: .08em; text-underline-offset: .2em; }
+  .scenario-picker { display: block; margin: 1.25rem 0 .4rem; font-size: .85rem; font-weight: 650; }
+  .scenario-picker + select { background: var(--lab-bg); border: 1px solid var(--lab-rule); border-radius: .4rem; padding: .45rem .65rem; }
+  .scenario-context { color: var(--lab-muted); font-size: .88rem; margin-top: .6rem; }
+  .table-scroll { max-width: 100%; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  caption { padding: .5rem 0; text-align: left; color: var(--lab-muted); }
+  th, td { border-bottom: 1px solid var(--lab-rule); padding: .65rem .5rem; text-align: left; }
+  td:not(:first-child), thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  .source-line { margin-top: 1rem; font: .72rem/1.5 var(--pulse-mono, ui-monospace, monospace); overflow-wrap: anywhere; }
+  .scope-note { border-top: 1px solid var(--lab-rule); margin: 1.5rem 0 0; padding-top: 1rem; font-size: .86rem; }
+  [hidden] { display: none !important; }
+  @container (max-width: 36rem) {
+    .panel-heading { align-items: start; flex-direction: column; gap: .25rem; }
+  }
+</style>
