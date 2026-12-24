@@ -43,6 +43,10 @@ All measurements come from one M1 Pro.
 
 In E00, the old worker still answered after every replacement. In E01, all 32 generated binaries returned the expected sum.
 
+<a href="https://leoglez10.github.io/pulse/lab/"><img src=".github/assets/benchmark-lab.png" alt="Benchmark lab showing E01 build times for 104 lines: fresh build 0.665 s (one observation), and medians of 0.030 s unchanged, 0.246 s after a leaf edit and 0.248 s after a shared edit" width="700"></a>
+
+Explore every observation in the [interactive benchmark lab](https://leoglez10.github.io/pulse/lab/).
+
 **What these numbers do not show:** neither study includes a file watcher, WebKit or React. They are not app reload times, and they do not show an advantage over Tauri or any other tool. E00 and E01 use different inputs and compilers, so do not compare them with each other.
 
 Raw data: [E00](docs/phase-0.csv) · [E01](docs/data/e01-2026-12-24.json). Method and limits: [phase 0 report](docs/research.md) · [manuscript](docs/index.md).
