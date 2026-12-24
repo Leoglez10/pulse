@@ -51,6 +51,27 @@ const e01Metrics = e01Sizes.map((functions) => ({
   }),
 }));
 
+const e02Source = JSON.parse(readFileSync(new URL('docs/data/e02-2026-12-24.json', repository), 'utf8'));
+const e02Subjects = { control: 'pipe only', worker: 'worker' };
+// Exchanges within a session are not independent, so each session is summarized first.
+const e02Metrics = [...new Set(e02Source.latency.map((cell) => cell.payload))].sort((a, b) => a - b).flatMap((payload) =>
+  Object.entries(e02Subjects).map(([subject, name]) => {
+    const sessions = e02Source.latency.filter((cell) => cell.payload === payload && cell.subject === subject)
+      .map((cell) => summarize(cell.ns.map((ns) => ns / 1e3)));
+    const values = sessions.map((session) => session.median);
+    return {
+      key: `${subject}-${payload}`,
+      label: `${payload < 1024 ? `${payload} B` : `${payload / 1024} KiB`} · ${name}`,
+      unit: 'µs',
+      values,
+      n: values.length,
+      median: summarize(values).median,
+      p95: summarize(sessions.map((session) => session.p95)).median,
+    };
+  }));
+const { swaps, faults, crashes, sent, replied, rejected } = e02Source.replacement;
+const ready = summarize(swaps.map((swap) => swap.ready_ns / 1e6));
+
 export const measurements = {
   e00: {
     id: 'e00',
@@ -66,8 +87,23 @@ export const measurements = {
     source: 'docs/data/e01-2026-12-24.json',
     description: 'Blood 0.0.22 on macOS arm64. Each case is shown only within its recorded source size.',
     sizes: e01Metrics,
-    builds: e01Source.samples.length,
-    verified: e01Source.samples.filter((sample) => sample.verified).length,
     compiler: e01Source.compiler,
+  },
+  e02: {
+    id: 'e02',
+    title: 'E02 · request and reply over a pipe',
+    source: 'docs/data/e02-2026-12-24.json',
+    metrics: e02Metrics,
+    compiler: e02Source.compiler,
+    conformance: { passed: e02Source.conformance.filter((item) => item.passed).length, total: e02Source.conformance.length },
+    replacement: {
+      swaps: swaps.length,
+      promoted: swaps.filter((swap) => swap.promoted).length,
+      refused: faults.filter((fault) => !fault.promoted).length,
+      faults: faults.length,
+      crashes: crashes.length,
+      sent, replied, rejected, ready,
+      longestPause: Math.max(...swaps.map((swap) => swap.gap_ns / 1e6)),
+    },
   },
 };

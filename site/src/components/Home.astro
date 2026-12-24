@@ -6,14 +6,14 @@ import { repository } from '../lib/repository.mjs';
 
 const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
 const register = studies(readFileSync(new URL('docs/index.md', repository), 'utf8'));
-const { e00, e01 } = measurements;
+const { e00, e01, e02 } = measurements;
 const reply = e00.metrics.find(({ key }) => key === 'edited_to_reply_ms');
 const large = e01.sizes.at(-1);
 const leaf = large.metrics.find(({ key }) => key === 'leaf');
 const results = [
   { study: 'E00', value: reply.median.toFixed(1), unit: 'ms', note: `Median from saved edit to a verified worker reply, ${reply.n} edits.` },
   { study: 'E01', value: (leaf.median * 1000).toFixed(1), unit: 'ms', note: `Median build after a leaf edit at ${large.lines.toLocaleString('en-US')} lines, ${leaf.n} edits.` },
-  { study: 'E01', value: `${e01.verified}/${e01.builds}`, unit: '', note: 'Generated programs that returned the expected result.' },
+  { study: 'E02', value: `${e02.replacement.promoted}/${e02.replacement.swaps}`, unit: '', note: 'Workers replaced under load without a lost or repeated request.' },
 ];
 ---
 
@@ -54,7 +54,7 @@ const results = [
   <section class="results" aria-labelledby="results-title">
     <div class="section-heading">
       <h2 id="results-title">What the first<br /><span>measurements show.</span></h2>
-      <p class="architecture-intro">Two exploratory studies on one M1 Pro. They time the compiler and a pipe reply, not pixels in a window. <a href={`${base}lab/`}>See every observation</a></p>
+      <p class="architecture-intro">Three exploratory studies on one M1 Pro. They cover the compiler and a worker behind a pipe, not pixels in a window. <a href={`${base}lab/`}>See every observation</a></p>
     </div>
     <dl class="result-list">
       {results.map((result) => (

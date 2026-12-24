@@ -26,5 +26,5 @@ test('frozen study links use pinned revisions, not the live manuscript', () => {
 test('the study register comes from the manuscript and claims no validated study', () => {
   const register = studies(readFileSync(new URL('../../docs/index.md', import.meta.url), 'utf8'));
   assert.deepEqual(register.map((s) => s.id), ['E00', 'E01', 'E02', 'E03', 'E04', 'E05', 'E06']);
-  assert.deepEqual(register.map((s) => s.status), ['Exploratory', 'Exploratory', ...Array(5).fill('Planned')]);
+  assert.deepEqual(register.map((s) => s.status), ['Exploratory', 'Exploratory', 'Exploratory', ...Array(4).fill('Planned')]);
 });

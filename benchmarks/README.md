@@ -1,6 +1,8 @@
-# Pulse Bench 0.1 · E01
+# Pulse Bench · E01 and E02
 
-Use Python 3.14 and Blood 0.0.22 on macOS arm64 to reproduce this pilot. No packages to install. Run at the repository root with an idle machine and a trusted compiler.
+Use Python 3.14 and Blood 0.0.22 on macOS arm64 to reproduce these pilots. No packages to install. Run at the repository root with an idle machine and a trusted compiler.
+
+## E01 · compiler
 
 ```sh
 python3 -B -m unittest discover -s benchmarks
@@ -16,3 +18,17 @@ The last command emits one JSON report on stdout. Redirect to a **new** file out
 - This is a Python measurement driver, not a runtime dependency for Pulse. The measured program is Blood. No synthetic scaling claim extends to real applications.
 
 See the [research manuscript](../docs/index.md) for the protocol and validity limits.
+
+## E02 · transport
+
+```sh
+python3 -B benchmarks/transport.py --help
+python3 -B benchmarks/transport.py > e02.json
+```
+
+The program builds the [worker](../worker) in a temporary folder, then checks its protocol, times single exchanges and replaces it under load. It takes under a minute after the builds. Exit 0 requires every conformance case, reply and request count to be right; exit 1 leaves an `error` key in the report.
+
+- `conformance` lists each case and what differed if it failed.
+- `latency` holds raw round trips in nanoseconds per session, subject and payload, in the order they ran. `control` is `/bin/cat`. Summarize each session before combining sessions.
+- `replacement` holds one row per healthy swap, bad candidate and crash, and the totals for sent, replied and rejected requests.
+- The Python driver stands in for a native host. It is not part of Pulse, and its own cost is inside every timing.

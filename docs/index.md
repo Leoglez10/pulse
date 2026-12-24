@@ -40,7 +40,7 @@ Blood is a design constraint. The experiment can reject a claim about Blood or a
 | --- | --- | --- |
 | E00 · feasibility | One edited greeting and a child-process swap | Returned value, old worker liveliness and compiler identity. [Observed](research.md). |
 | E01 · compiler | A build of one generated package | Pilot complete. [Raw JSON](data/e01-2026-12-24.json) includes all 32 builds, their scenario and output checks. |
-| E02 · transport | A request and a replacement under load | Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
+| E02 · transport | A request and a replacement under load | Pilot complete. [Raw JSON](data/e02-2026-12-24.json). Split and merged frames, strict keys, bounds, failure recovery and latency distribution. |
 | E03 · window | A visible update in a persistent WKWebView | Native window identity, document nonce, counter and observed pixels. |
 | E04 · comparison | A paired edit in matched applications | Tauri first, then Electrobun and Electron; separate same-host control. |
 | E05 · delivery | One candidate release | Queue, dependency restore, build, verification, packaging, signing, notarization and artifact availability. |
@@ -90,6 +90,36 @@ python3 -B benchmarks/compiler.py --functions 24 249 --blocks 5
 Machine: M1 Pro, 8 logical CPUs, 16 GiB, macOS 27.2.1 arm64, SDK 27.3, Apple Clang 21.0.0. Python 3.14.6 drove Blood 0.0.22 (compiler 609f4152, store 97d9c993). [Download the original report](data/e01-2026-12-24.json). For each size and case, take the median of `build_ns` and divide by 1,000,000. Keep the original sequence for order analysis.
 
 **Instrument limitations.** The initial test suite does not exercise a failure partway through a series, an incorrect binary result or a failed final check. A subprocess timeout can discard partial diagnostic text. Add these controls before using the instrument as a release gate.
+
+### E02 · transport pilot, 2026-12-24
+
+Every registered rule passed. The transport may be attached to a bridge for the next study. This says nothing yet about a WebView or a real Swift host.
+
+**Part A, conformance.** All **34 of 34** cases gave the expected replies, exit status and diagnostics. Unlike the derived decoder in E00, the worker reads each object field by field and refuses extra, repeated and escaped duplicate keys.
+
+**Part B, latency.** Each value is the median of five session summaries, in microseconds, with 10,000 exchanges per session.
+
+| Payload | Control median | Worker median | Difference | Control p95 | Worker p95 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 B | 4.54 | 5.58 | 1.04 | 10.33 | 14.17 |
+| 1 KiB | 4.75 | 6.17 | 1.42 | 14.25 | 16.92 |
+| 8 KiB | 6.83 | 11.96 | 5.13 | 19.29 | 28.79 |
+
+The highest p95 of any worker session was 30.7 µs, far below the 1 ms rule. Most of a small exchange is the pipe, the scheduler and the driver, not the worker. The slowest single worker exchange took 569 µs; the slowest control exchange took 6.8 ms, so rare long pauses come from the system or the driver, not only from a worker.
+
+**Part C, replacement.** All 30 healthy candidates took over with 16 requests pending. The time from launch to a ready frame was 72.1 ms median and 78.0 ms p95, and the old worker had exited 72.9 ms after the launch at the median. Replies never paused for more than 3.4 ms during a healthy replacement, against a limit of 100 ms. All 30 bad candidates were refused while the old worker kept answering. Each of the 10 kills ended exactly 16 requests with `BACKEND_RESTARTED`, and service returned in 91.9 ms median. Of 4,346,813 requests, 4,346,653 got one correct reply and 160 got one rejection. None was lost, repeated or answered by the wrong worker.
+
+**Interpretation.** Exchange cost is not a reason to reconsider the [process boundary](adr/0001-worker-boundary.md). Launching the candidate dominates a replacement. A separate probe of 20 new copies of the product worker, not part of the registered protocol, took 87.2 ms median on the first run of each copy and 11.1 ms on the second. That points to work macOS does the first time it runs a new file. Every rebuild produces a new file, so E03 should time first launch as its own step.
+
+**Reproduction.** Protocol commit `0bee188`, instrument revision `9f517cfa2cd47bcc7d9c10b3c6ffa0cf1607639d`. Run from the repository root:
+
+```sh
+python3 -B benchmarks/transport.py > e02.json
+```
+
+The machine and tools match E01. The command exits 1 if any case, reply or count is wrong.
+
+**Deviations and limits.** Two details were fixed after small trial runs and before the pilot. Each candidate starts from a new copy of its binary, as a rebuild would. The active worker is stopped just before it is killed, because otherwise it often answered everything first and the case tested nothing. The Mac ran on battery with other applications open (load average 5.1), so these timings are not confirmatory. The Python driver also limits precision at a few microseconds. Only one fault of each kind was modeled, and throughput was not measured.
 
 ### E00 · earlier feasibility experiment
 

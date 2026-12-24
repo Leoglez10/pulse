@@ -18,7 +18,7 @@
 Changing backend code in a desktop app often means restarting it, and losing the half-filled form or scroll position you were testing. Pulse studies a different loop: keep the window open and replace only the backend, written in [Blood](https://github.com/anomalyco/blood).
 
 > [!IMPORTANT]
-> This is research. **There is no framework or SDK to install yet.** The repository contains a working compiler benchmark, its raw data, a prototype design and the research site.
+> This is research. **There is no framework or SDK to install yet.** The repository contains a tested Blood worker, compiler and transport benchmarks, their raw data, a prototype design and the research site.
 
 ## The idea
 
@@ -40,12 +40,14 @@ All measurements come from one M1 Pro.
 | **E00** · Blood 0.0.19 | Edit, rebuild and first reply from the new worker over a pipe (20 edits) | **298.9 ms** median, 309.4 ms p95 |
 | **E01** · Blood 0.0.22 | Development build after a leaf edit, 104 lines (5 edits) | **245.9 ms** median |
 | **E01** · Blood 0.0.22 | Development build after a leaf edit, 1,004 lines (5 edits) | **262.5 ms** median |
+| **E02** · Blood 0.0.22 | One 1 KiB request and reply over a pipe (5 sessions of 10,000) | **6.2 µs** median, 16.9 µs p95 |
+| **E02** · Blood 0.0.22 | Launch a prebuilt worker until it is ready, under load (30 replacements) | **72.1 ms** median, 78.0 ms p95 |
 
-In E00, the old worker still answered after every replacement. In E01, all 32 generated binaries returned the expected sum.
+In E00, the old worker still answered after every replacement. In E01, all 32 generated binaries returned the expected sum. In E02, no request was lost or repeated across 30 replacements, 30 bad candidates and 10 crashes.
 
-**What these numbers do not show:** neither study includes a file watcher, WebKit or React. They are not app reload times, and they do not show an advantage over Tauri or any other tool. E00 and E01 use different inputs and compilers, so do not compare them with each other.
+**What these numbers do not show:** no study includes a file watcher, WebKit or React. They are not app reload times, and they do not show an advantage over Tauri or any other tool. The studies use different inputs and compilers, so do not compare them with each other.
 
-Raw data: [E00](docs/phase-0.csv) · [E01](docs/data/e01-2026-12-24.json). Method and limits: [phase 0 report](docs/research.md) · [manuscript](docs/index.md).
+Raw data: [E00](docs/phase-0.csv) · [E01](docs/data/e01-2026-12-24.json) · [E02](docs/data/e02-2026-12-24.json). Method and limits: [phase 0 report](docs/research.md) · [manuscript](docs/index.md).
 
 ## Status
 
@@ -53,23 +55,25 @@ Raw data: [E00](docs/phase-0.csv) · [E01](docs/data/e01-2026-12-24.json). Metho
 | --- | --- |
 | E00 · feasibility | Observed |
 | E01 · compiler | Pilot complete |
-| E02 · transport | Next |
-| E03 · window, E04 · comparison, E05 · delivery, E06 · agents | Planned |
+| E02 · transport | Pilot complete |
+| E03 · window | Next |
+| E04 · comparison, E05 · delivery, E06 · agents | Planned |
 
 The [roadmap](ROADMAP.md) defines the acceptance tests and the conditions for stopping.
 
 ## Try it
 
-### Reproduce the compiler benchmark
+### Reproduce the benchmarks
 
 Requires macOS arm64, Python 3.14 and Blood 0.0.22. There are no packages to install. From the repository root:
 
 ```sh
 python3 -B -m unittest discover -s benchmarks
 python3 -B benchmarks/compiler.py --functions 24 249 --blocks 5
+python3 -B benchmarks/transport.py
 ```
 
-The second command prints a JSON report. Read the [benchmark guide](benchmarks/README.md) before comparing results.
+The last two commands each print a JSON report. Read the [benchmark guide](benchmarks/README.md) before comparing results.
 
 ### Run the research site
 
@@ -89,7 +93,8 @@ Edit the Markdown and data at their original paths, then restart `dev`. Files un
 | Path | Contents |
 | --- | --- |
 | [`docs/`](docs/index.md) | Manuscript, reports, design documents and raw data |
-| [`benchmarks/`](benchmarks/README.md) | E01 compiler benchmark and its tests |
+| [`worker/`](worker/) | Blood worker: framed protocol, closed `greet` command and tests |
+| [`benchmarks/`](benchmarks/README.md) | E01 compiler and E02 transport benchmarks, with their tests |
 | [`site/`](site/) | Astro Starlight site: search, benchmark lab and frozen study editions |
 
 Further reading: [vision](docs/vision.md) · [competitor source review](docs/competitors.md) · [benchmark design](docs/benchmarks.md) · [phase 0 lab notebook](docs/lab.md) · [publication plan](docs/publication.md)

@@ -8,26 +8,63 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 const downloads = {
   e00: `${base}data/phase-0.csv`,
   e01: `${base}data/e01-2026-12-24.json`,
+  e02: `${base}data/e02-2026-12-24.json`,
 };
 const number = (value, digits = 1) => value.toFixed(digits);
 const peak = (metrics) => Math.max(...metrics.flatMap((metric) => metric.values)) * 1.05;
 // Both source sizes share one axis, so switching between them keeps bar lengths comparable.
+const { e02 } = measurements;
+const swap = e02.replacement;
+const count = (value) => value.toLocaleString('en-US');
 const e01Maximum = peak(measurements.e01.sizes.flatMap((scenario) => scenario.metrics));
 ---
 
 <section class="pulse-lab not-content" aria-labelledby="lab-heading">
   <header class="lab-intro">
-    <p class="eyebrow">Local evidence · two distinct studies</p>
+    <p class="eyebrow">Local evidence · three distinct studies</p>
     <h2 id="lab-heading">Measurements, in context</h2>
-    <p>Explore the recorded build and edit observations without treating different experiments as a head-to-head benchmark.</p>
+    <p>Explore the recorded observations without treating different experiments as a head-to-head benchmark.</p>
   </header>
 
   <div class="study-switch" role="group" aria-label="Choose a measurement study">
-    <button type="button" data-study="e01" aria-pressed="true">E01 · build scenarios</button>
+    <button type="button" data-study="e02" aria-pressed="true">E02 · transport</button>
+    <button type="button" data-study="e01" aria-pressed="false">E01 · build scenarios</button>
     <button type="button" data-study="e00" aria-pressed="false">E00 · edit and reply</button>
   </div>
 
-  <div class="study-panel" data-panel="e01">
+  <div class="study-panel" data-panel="e02">
+    <div class="panel-heading">
+      <div><p class="eyebrow">E02 · 24 Dec 2026</p><h3>{e02.title}</h3></div>
+      <a class="download" href={downloads.e02} download>Download raw JSON <span aria-hidden="true">↗</span></a>
+    </div>
+    <p class="study-note">Time from sending one request to reading its whole reply, in microseconds. “Pipe only” sends the same bytes through <code>/bin/cat</code>, so the gap between each pair is the worker’s own cost. Each dot is the median of one session of 10,000 exchanges.</p>
+    <Bars metrics={e02.metrics} maximum={peak(e02.metrics)} unit="µs" digits={1} dot="One session" />
+    <div class="table-scroll" role="region" tabindex="0" aria-labelledby="e02-caption">
+      <table>
+        <caption id="e02-caption">E02 latency: median across sessions of each session’s median and p95</caption>
+        <thead><tr><th scope="col">Payload and subject</th><th scope="col">Sessions</th><th scope="col">Median (µs)</th><th scope="col">p95 (µs)</th></tr></thead>
+        <tbody>{e02.metrics.map((metric) => <tr><th scope="row">{metric.label}</th><td>{metric.n}</td><td>{number(metric.median, 2)}</td><td>{number(metric.p95, 2)}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <div class="table-scroll" role="region" tabindex="0" aria-labelledby="e02-swap-caption">
+      <table>
+        <caption id="e02-swap-caption">E02 protocol checks and worker replacement with 16 requests pending</caption>
+        <thead><tr><th scope="col">Check</th><th scope="col">Result</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Protocol cases passed</th><td>{e02.conformance.passed} of {e02.conformance.total}</td></tr>
+          <tr><th scope="row">Healthy workers promoted</th><td>{swap.promoted} of {swap.swaps}</td></tr>
+          <tr><th scope="row">Bad candidates refused</th><td>{swap.refused} of {swap.faults}</td></tr>
+          <tr><th scope="row">Launch to ready, median</th><td>{number(swap.ready.median)} ms</td></tr>
+          <tr><th scope="row">Longest pause between replies in a healthy swap</th><td>{number(swap.longestPause)} ms</td></tr>
+          <tr><th scope="row">Requests answered once</th><td>{count(swap.replied)} of {count(swap.sent)}</td></tr>
+          <tr><th scope="row">Requests rejected once, after {swap.crashes} forced crashes</th><td>{count(swap.rejected)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="source-line">Compiler: {e02.compiler}. Measured on battery power with other applications open.</p>
+  </div>
+
+  <div class="study-panel" data-panel="e01" hidden>
     <div class="panel-heading">
       <div>
         <p class="eyebrow">E01 · 24 Dec 2026</p>

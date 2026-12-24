@@ -1,14 +1,14 @@
 ---
 interface Metric { key: string; label: string; median: number; values: number[] }
-interface Props { metrics: Metric[]; maximum: number; unit: string; digits: number }
+interface Props { metrics: Metric[]; maximum: number; unit: string; digits: number; dot?: string }
 
-const { metrics, maximum, unit, digits } = Astro.props;
+const { metrics, maximum, unit, digits, dot = 'One observation' } = Astro.props;
 const position = (value: number) => `${(value / maximum) * 100}%`;
 ---
 
 <!-- The adjacent table carries the same summaries for assistive technology. -->
 <div class="chart-frame" aria-hidden="true">
-  <p class="chart-key"><span class="key-bar"></span> Median <span class="key-dot"></span> One observation</p>
+  <p class="chart-key"><span class="key-bar"></span> Median <span class="key-dot"></span> {dot}</p>
   <ol class="bar-chart">
     {metrics.map((metric) => (
       <li class="bar-row">

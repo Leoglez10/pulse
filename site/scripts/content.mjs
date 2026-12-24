@@ -26,6 +26,7 @@ export const pages = {
 export const data = {
   'docs/phase-0.csv': 'data/phase-0.csv',
   'docs/data/e01-2026-12-24.json': 'data/e01-2026-12-24.json',
+  'docs/data/e02-2026-12-24.json': 'data/e02-2026-12-24.json',
 };
 
 /** Addresses of the earlier Jekyll site that still need to reach a page. */
@@ -68,7 +69,7 @@ export function convert(source, markdown, edition) {
 /** Read the study register from the manuscript so the site cannot drift from it. */
 export function studies(manuscript) {
   // Update when a study produces reviewed evidence. No study is Validated yet.
-  const status = { E00: 'Exploratory', E01: 'Exploratory' };
+  const status = { E00: 'Exploratory', E01: 'Exploratory', E02: 'Exploratory' };
   return [...manuscript.matchAll(/^\| (E\d\d) · ([^|]+?) \| ([^|]+?) \|/gm)]
     .map(([, id, name, unit]) => ({ id, name, unit, status: status[id] ?? 'Planned' }));
 }

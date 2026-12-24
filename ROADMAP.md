@@ -1,10 +1,10 @@
 # Roadmap · prove one edit loop
 
-**Phase 0 — evidence collected.** [Local feasibility and limits](docs/research.md). No framework implementation. The following is a proposed acceptance specification, not a feature list.
+**Phase 0 — evidence collected.** [Local feasibility and limits](docs/research.md). **S1 · worker is done**: see the [E02 results](docs/index.md). There is no framework yet. The following is a proposed acceptance specification, not a feature list.
 
 ## Research track
 
-Follow the [study register](docs/index.md) alongside the product milestones. E01 measures compiler scaling before the UI. E02 and E03 map to S1–S5. E04–E06 evaluate matching apps, release time and agent workflows only after an end-to-end fixture exists. Preserve the protocol and raw results for each edition.
+Follow the [study register](docs/index.md) alongside the product milestones. E01 measures compiler scaling before the UI. E02 covers S1 and rehearses the worker replacement in S4 with a Python driver. E03 maps to S2–S5. E04–E06 evaluate matching apps, release time and agent workflows only after an end-to-end fixture exists. Preserve the protocol and raw results for each edition.
 
 ## M1 · macOS arm64 only
 

@@ -17,6 +17,19 @@ test('E00 medians and p95s match the raw 20-trial CSV', () => {
   ]);
 });
 
+test('E02 summarizes sessions before combining them and accounts for every request', () => {
+  const { metrics, conformance, replacement } = measurements.e02;
+  assert.deepEqual(metrics.map(({ key, n, median, p95 }) => [key, n, median.toFixed(2), p95.toFixed(2)]), [
+    ['control-32', 5, '4.54', '10.33'], ['worker-32', 5, '5.58', '14.17'],
+    ['control-1024', 5, '4.75', '14.25'], ['worker-1024', 5, '6.17', '16.92'],
+    ['control-8192', 5, '6.83', '19.29'], ['worker-8192', 5, '11.96', '28.79'],
+  ]);
+  assert.deepEqual(conformance, { passed: 34, total: 34 });
+  assert.deepEqual([replacement.promoted, replacement.refused, replacement.crashes], [30, 30, 10]);
+  assert.equal(replacement.sent, replacement.replied + replacement.rejected);
+  assert.equal(replacement.ready.median.toFixed(1), '72.1');
+});
+
 test('E01 keeps source sizes and scenario sample counts separate', () => {
   const [small, large] = measurements.e01.sizes;
   assert.deepEqual([small.functions, small.lines], [24, 104]);
