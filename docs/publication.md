@@ -4,7 +4,7 @@
 
 ## Reading edition · GitHub Pages
 
-GitHub Pages publishes [the manuscript](index.md) from the `/docs` directory on `main`. After each deployment, check the public site, navigation and downloadable datasets without signing in. Link to repository files outside `/docs` with full GitHub URLs. Keep private notes and credentials out of the publishing directory.
+Each push to `main` builds the site in `site/` from the repository Markdown, including [the manuscript](index.md), and publishes it to GitHub Pages. The build fails on a broken internal link. After each deployment, check the public site, navigation and downloadable datasets without signing in. Keep private notes and credentials out of the repository.
 
 ## Archival edition · Zenodo
 

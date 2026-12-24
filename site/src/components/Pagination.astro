@@ -1,0 +1,40 @@
+---
+// Same order as the sidebar, without links that only jump to a section of another page.
+const { sidebar } = Astro.locals.starlightRoute;
+type Entry = (typeof sidebar)[number];
+type Page = { label: string; href: string; group: string; isCurrent: boolean };
+const flatten = (entries: Entry[], group = ''): Page[] => entries.flatMap((entry) =>
+  entry.type === 'group'
+    ? flatten(entry.entries, entry.label)
+    : entry.href.includes('#') ? [] : [{ label: entry.label, href: entry.href, group, isCurrent: entry.isCurrent }]);
+
+const pages = flatten(sidebar);
+const index = pages.findIndex((page) => page.isCurrent);
+const prev = index > 0 ? pages[index - 1] : undefined;
+const next = index >= 0 ? pages[index + 1] : undefined;
+---
+
+{index >= 0 && (
+  <nav class="pager print:hidden" aria-label="Pagination">
+    {prev && <a href={prev.href} rel="prev"><span class="pager-group"><span class="arrow" aria-hidden="true">←</span> Previous · {prev.group}</span><span class="pager-title">{prev.label}</span></a>}
+    {next && <a href={next.href} rel="next"><span class="pager-group">Next · {next.group} <span class="arrow" aria-hidden="true">→</span></span><span class="pager-title">{next.label}</span></a>}
+    <p>Page {index + 1} of {pages.length}</p>
+  </nav>
+)}
+
+<style>
+  .pager { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--pulse-rule); }
+  .pager a { display: grid; gap: .3rem; align-content: start; padding: 1.4rem 0; color: var(--sl-color-white); text-decoration: none; }
+  [rel='next'] { grid-column: 2; text-align: end; }
+  .pager-group { color: var(--pulse-muted); font-size: .85rem; }
+  .pager-title { font: 600 1.4rem/1.25 var(--pulse-serif); text-wrap: balance; }
+  .pager a:hover .pager-title { color: var(--pulse-accent); }
+  .pager a:focus-visible { outline: 2px solid var(--pulse-accent); outline-offset: 4px; }
+  .arrow { display: inline-block; color: var(--pulse-accent); }
+  .pager p { grid-column: 1 / -1; margin: 0; padding-top: .8rem; border-top: 1px solid var(--pulse-rule); color: var(--pulse-muted); font-size: .8rem; text-align: center; font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: no-preference) {
+    .arrow { transition: translate .2s ease-out; }
+    [rel='next']:hover .arrow { translate: .35rem 0; }
+    [rel='prev']:hover .arrow { translate: -.35rem 0; }
+  }
+</style>

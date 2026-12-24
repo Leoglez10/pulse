@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, globSync, readFileSync } from 'node:fs';
-import { base, data, editions, pages } from '../scripts/content.mjs';
+import { base, data, editions, pages, redirects } from '../scripts/content.mjs';
 
 const dist = new URL('../dist/', import.meta.url);
 const files = globSync('**/*.html', { cwd: dist });
@@ -34,7 +34,23 @@ test('internal links and fragments resolve', () => {
 
 test('each page has one main landmark and one h1', () => {
   for (const [file, body] of Object.entries(html)) {
+    if (redirects[file]) continue;
     assert.equal((body.match(/<main\b/g) ?? []).length, 1, file);
     assert.equal((body.match(/<h1\b/g) ?? []).length, 1, file);
+  }
+});
+
+test('addresses of the earlier site still work', () => {
+  for (const file of ['research.html', 'lab.html', 'benchmarks.html', 'adr/0001-worker-boundary.html']) {
+    assert.match(html[file] ?? '', /http-equiv="refresh"/, file);
+  }
+  assert.ok(existsSync(new URL('phase-0.csv', dist)));
+});
+
+test('pagination moves between pages, never to a section of the same page', () => {
+  const next = html['manuscript/index.html'].match(/<a href="([^"]+)" rel="next"/)[1];
+  assert.equal(next, base + 'research/');
+  for (const [file, body] of Object.entries(html)) {
+    for (const [, href] of body.matchAll(/<a href="([^"]+)" rel="(?:next|prev)"/g)) assert.ok(!href.includes('#'), file + ': ' + href);
   }
 });

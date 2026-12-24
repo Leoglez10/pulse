@@ -15,7 +15,7 @@ export default defineConfig({
     logo: { src: './src/assets/mark.svg' },
     social: [{ icon: 'github', label: 'GitHub', href: github }],
     customCss: ['./src/styles/pulse.css'],
-    components: { Hero: './src/components/Home.astro' },
+    components: { Hero: './src/components/Home.astro', Pagination: './src/components/Pagination.astro' },
     expressiveCode: { shiki: { langAlias: { blood: 'rust', 'objective-c': 'c' } } },
     sidebar: [
       { label: 'Overview', items: [

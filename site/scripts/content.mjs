@@ -28,6 +28,11 @@ export const data = {
   'docs/data/e01-2026-12-24.json': 'data/e01-2026-12-24.json',
 };
 
+/** Addresses of the earlier Jekyll site that still need to reach a page. */
+export const redirects = Object.fromEntries(Object.entries(pages)
+  .filter(([source]) => source.startsWith('docs/') && source !== 'docs/index.md')
+  .map(([source, slug]) => [source.slice('docs/'.length).replace(/\.md$/, '.html'), `${base}${slug}/`]));
+
 /** Frozen reports. Each archive/<id>.md is a byte copy of `source` at `commit`. */
 export const editions = [
   { id: 'e01', name: 'E01 · compiler pilot', commit: '7147266c92cb6f0fd038b6f33de91ea235d58f31', source: 'docs/index.md', current: 'manuscript' },

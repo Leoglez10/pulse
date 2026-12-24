@@ -1,12 +1,27 @@
 ---
+import { readFileSync } from 'node:fs';
+import { studies } from '../../scripts/content.mjs';
+import { measurements } from '../lib/measurements.mjs';
+import { repository } from '../lib/repository.mjs';
+
 const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
+const register = studies(readFileSync(new URL('docs/index.md', repository), 'utf8'));
+const { e00, e01 } = measurements;
+const reply = e00.metrics.find(({ key }) => key === 'edited_to_reply_ms');
+const large = e01.sizes.at(-1);
+const leaf = large.metrics.find(({ key }) => key === 'leaf');
+const results = [
+  { study: 'E00', value: reply.median.toFixed(1), unit: 'ms', note: `Median from saved edit to a verified worker reply, ${reply.n} edits.` },
+  { study: 'E01', value: (leaf.median * 1000).toFixed(1), unit: 'ms', note: `Median build after a leaf edit at ${large.lines.toLocaleString('en-US')} lines, ${leaf.n} edits.` },
+  { study: 'E01', value: `${e01.verified}/${e01.builds}`, unit: '', note: 'Generated programs that returned the expected result.' },
+];
 ---
 
 <div class="pulse-home" id="_top">
   <section class="home-hero" aria-labelledby="pulse-home-title">
     <div class="hero-copy">
       <p class="eyebrow"><span class="eyebrow-mark" aria-hidden="true"></span> PULSE / RESEARCH JOURNAL</p>
-      <h1 id="pulse-home-title">Measure the edit.<br /><em>Keep the window.</em></h1>
+      <h1 id="pulse-home-title"><span>Measure the edit.</span> <em>Keep the window.</em></h1>
       <p class="hero-lede">A macOS experiment in making a backend change visible without losing the interface that is already running.</p>
       <div class="hero-actions">
         <a class="primary-link" href={`${base}lab/`}>Explore the benchmark lab <span aria-hidden="true">↗</span></a>
@@ -26,13 +41,32 @@ const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
         </defs>
         <rect x="22" y="24" width="576" height="302" fill="url(#pulse-grid-large)" />
         <path class="signal-axis" d="M45 201H575M45 65V285" />
-        <path class="signal-wave" d="M45 201H100L116 201L132 184L148 218L164 142L180 251L196 88L212 274L228 201H310L327 201L343 175L359 226L375 128L391 257L407 168L423 201H485L502 201L518 184L534 218L550 201H575" />
+        <path class="signal-wave" pathLength="1" d="M45 201H100L116 201L132 184L148 218L164 142L180 251L196 88L212 274L228 201H310L327 201L343 175L359 226L375 128L391 257L407 168L423 201H485L502 201L518 184L534 218L550 201H575" />
         <path class="signal-guide" d="M228 74V286M423 74V286" />
         <circle class="signal-node" cx="148" cy="218" r="4" /><circle class="signal-node" cx="359" cy="226" r="4" /><circle class="signal-node" cx="534" cy="218" r="4" />
         <g class="signal-label"><text x="53" y="303">01 / EDIT</text><text x="265" y="303">02 / REBUILD</text><text x="461" y="303">03 / REPLY</text></g>
       </svg>
       <figcaption id="instrument-caption"><span>THE QUESTION</span> Can a changed worker answer while the host and document stay alive?</figcaption>
+      <button class="replay" type="button" hidden>Replay trace</button>
     </figure>
+  </section>
+
+  <section class="results" aria-labelledby="results-title">
+    <div class="section-heading">
+      <h2 id="results-title">What the first<br /><span>measurements show.</span></h2>
+      <p class="architecture-intro">Two exploratory studies on one M1 Pro. They time the compiler and a pipe reply, not pixels in a window. <a href={`${base}lab/`}>See every observation</a></p>
+    </div>
+    <dl class="result-list">
+      {results.map((result) => (
+        <div class="result"><dt>{result.study}</dt><dd class="result-value">{result.value}{result.unit && <small> {result.unit}</small>}</dd><dd>{result.note}</dd></div>
+      ))}
+    </dl>
+    <ol class="study-track" aria-label="Study progress">
+      {register.map((study) => (
+        <li class:list={{ measured: study.status !== 'Planned' }}><strong>{study.id}</strong> <span>{study.name}</span> <small>{study.status}</small></li>
+      ))}
+    </ol>
+    <p class="track-link"><a href={`${base}editions/`}>Read what each status means</a></p>
   </section>
 
   <section class="architecture" aria-labelledby="architecture-title">
@@ -44,7 +78,7 @@ const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
       <svg class="architecture-svg" viewBox="0 0 1120 178" role="img" aria-labelledby="architecture-diagram-title architecture-diagram-description">
         <title id="architecture-diagram-title">Proposed Pulse experiment architecture</title>
         <desc id="architecture-diagram-description">React in a web interface runs inside a WKWebView supervised by a Swift host, which communicates over framed pipes with a replaceable Blood worker. Arrows show the request and response boundary.</desc>
-        <path class="arch-line" d="M274 86H434M698 86H846" />
+        <path class="arch-line" pathLength="1" d="M274 86H434M698 86H846" />
         <path class="arch-arrow" d="M420 78L434 86L420 94M832 78L846 86L832 94" />
         <path class="arch-return" d="M434 112H274M846 112H698" />
         <path class="arch-return-arrow" d="M288 104L274 112L288 120M712 104L698 112L712 120" />
@@ -68,6 +102,19 @@ const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
   </nav>
 </div>
 
+<script>
+  const figure = document.querySelector('.instrument');
+  const button = figure?.querySelector<HTMLButtonElement>('.replay');
+  if (button && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      // Finished animations are not listed by getAnimations(); a fresh copy runs them again.
+      const trace = figure!.querySelector('svg')!;
+      trace.replaceWith(trace.cloneNode(true));
+    });
+  }
+</script>
+
 <style>
   .pulse-home { --home-ink: var(--sl-color-white); --home-paper: var(--sl-color-bg); --home-accent: var(--pulse-accent); --home-muted: var(--pulse-muted); --home-rule: var(--pulse-rule); color: var(--home-ink); width: 100%; }
   .home-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .88fr); gap: clamp(2.5rem, 6vw, 7rem); align-items: center; padding: clamp(2rem, 5vw, 5.5rem) 0 clamp(4rem, 8vw, 8rem); border-bottom: 1px solid var(--home-rule); }
@@ -77,6 +124,7 @@ const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
   .eyebrow-mark { width: .52rem; height: .52rem; background: var(--home-accent); display: inline-block; }
   h1, h2 { font-family: var(--pulse-serif); font-weight: 600; letter-spacing: -.03em; margin: 0; }
   h1 { font-size: clamp(2.6rem, 5.4vw, 4.6rem); line-height: 1.04; }
+  h1 :is(span, em) { display: block; }
   h1 em { font-style: normal; color: var(--home-muted); }
   .hero-lede { font-size: clamp(1.05rem, 1.4vw, 1.28rem); line-height: 1.65; max-width: 34rem; margin: 1.7rem 0 2rem; color: var(--home-muted); }
   .hero-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 1.1rem 1.7rem; }
@@ -98,6 +146,24 @@ const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
   .signal-label { fill: currentColor; font: 17px var(--pulse-mono); letter-spacing: .07em; }
   .instrument figcaption { border-top: 1px solid var(--home-rule); padding: .75rem .2rem .1rem; color: var(--home-muted); font-size: .72rem; line-height: 1.7; }
   .instrument figcaption span { color: var(--home-accent); margin-right: .7rem; }
+  .replay { margin: .6rem 0 0; padding: .4rem .7rem; border: 1px solid var(--home-muted); background: transparent; color: var(--home-ink); font: .78rem var(--pulse-mono); cursor: pointer; }
+  .replay:hover { border-color: var(--home-accent); color: var(--home-accent); }
+  .results { padding: clamp(3.5rem, 6vw, 6rem) 0; border-bottom: 1px solid var(--home-rule); }
+  .results a { color: var(--home-ink); text-underline-offset: 3px; }
+  .results a:hover { color: var(--home-accent); }
+  .result-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 0; }
+  .result { border-top: 2px solid var(--home-accent); padding-top: 1rem; }
+  .result dt { color: var(--home-muted); font: .8rem var(--pulse-mono); }
+  .result dd { margin: 0; max-width: 17rem; color: var(--home-muted); line-height: 1.6; }
+  .result .result-value { margin: .3rem 0 .5rem; color: var(--home-ink); font: 600 clamp(2.4rem, 4.6vw, 3.8rem)/1.05 var(--pulse-serif); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .result-value small { font-size: .42em; color: var(--home-muted); letter-spacing: 0; }
+  .study-track { display: grid; grid-template-columns: repeat(7, 1fr); list-style: none; margin: 3.5rem 0 0; padding: 0; }
+  .study-track li { position: relative; display: grid; gap: .1rem; padding: 1.3rem .5rem 0 0; border-top: 1px dashed var(--home-muted); font-size: .88rem; color: var(--home-muted); }
+  .study-track li::before { content: ''; position: absolute; top: -.4rem; left: 0; width: .75rem; height: .75rem; border: 2px solid var(--home-muted); border-radius: 50%; background: var(--home-paper); }
+  .study-track .measured { border-top: 2px solid var(--home-accent); color: var(--home-ink); }
+  .study-track .measured::before { border-color: var(--home-accent); background: var(--home-accent); }
+  .study-track small { color: var(--home-muted); font-size: .78rem; }
+  .track-link { margin: 1.5rem 0 0; font-size: .9rem; }
   .architecture { padding: clamp(3.8rem, 7vw, 7.2rem) 0; border-bottom: 1px solid var(--home-rule); }
   .section-heading { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(15rem, .6fr); align-items: end; gap: 3rem; margin-bottom: 2.8rem; }
   .section-heading .eyebrow { margin-bottom: 1rem; }
@@ -121,7 +187,30 @@ const base = `${import.meta.env.BASE_URL.replace(/\/+$/, '')}/`;
   .link-number { grid-row: 1 / span 2; color: var(--home-accent); font-size: .72rem; padding-top: .18rem; }
   .link-title { font-size: 1.15rem; font-weight: 600; letter-spacing: -.02em; }.link-note { color: var(--home-muted); font-size: .72rem; line-height: 1.5; }.link-arrow { grid-column: 3; grid-row: 1; justify-self: end; color: var(--home-accent); }
   .journal-links a:hover .link-title { text-decoration: underline; text-decoration-color: var(--home-accent); text-underline-offset: .25em; }
-  @media (max-width: 850px) { .home-hero { grid-template-columns: 1fr; gap: 2.8rem; padding-top: 2.2rem; }.hero-copy { max-width: 52rem; }.instrument { max-width: 42rem; width: 100%; justify-self: center; }.section-heading { grid-template-columns: 1fr; gap: 1.2rem; }.journal-links { grid-template-columns: 1fr; }.journal-links a, .journal-links a + a { border-right: 0; border-bottom: 1px solid var(--home-rule); padding: 1rem 0; }.journal-links a:last-child { border-bottom: 0; } }
+  @media (max-width: 850px) { .home-hero { grid-template-columns: 1fr; gap: 2.8rem; padding-top: 2.2rem; }.hero-copy { max-width: 52rem; }.instrument { max-width: 42rem; width: 100%; justify-self: center; }.section-heading { grid-template-columns: 1fr; gap: 1.2rem; }.result-list { grid-template-columns: 1fr; }.study-track { grid-template-columns: 1fr; }.study-track li, .study-track .measured { grid-template-columns: 2.4rem 1fr auto; padding: .55rem 0 .55rem 1.4rem; border-top: 0; border-left: 1px dashed var(--home-muted); }.study-track .measured { border-left: 2px solid var(--home-accent); }.study-track li::before { top: 1rem; left: -.4rem; }.journal-links { grid-template-columns: 1fr; }.journal-links a, .journal-links a + a { border-right: 0; border-bottom: 1px solid var(--home-rule); padding: 1rem 0; }.journal-links a:last-child { border-bottom: 0; } }
   @media (max-width: 560px) { .eyebrow { font-size: .72rem; gap: .45rem; }h1 { font-size: clamp(2.2rem, 11.5vw, 4rem); }.hero-actions { align-items: flex-start; flex-direction: column; }.instrument { padding: .6rem; }.instrument-head { font-size: .72rem; }.architecture-figure { padding: .55rem; overflow-x: auto; }.architecture-svg { min-width: 60rem; }.architecture-figure figcaption { font-size: .72rem; } }
-  @media (prefers-reduced-motion: reduce) { .pulse-home *, .pulse-home *::before, .pulse-home *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+
+  /* Motion is opt-in: without it every element rests in its final state. */
+  @media (prefers-reduced-motion: no-preference) {
+    .eyebrow, h1 span, h1 em, .hero-lede, .hero-actions, .hero-note { animation: rise .7s cubic-bezier(.2, .7, .2, 1) backwards; }
+    h1 span { animation-delay: .08s; } h1 em { animation-delay: .18s; }
+    .hero-lede { animation-delay: .3s; } .hero-actions { animation-delay: .4s; } .hero-note { animation-delay: .5s; }
+    .signal-wave { stroke-dasharray: 1; animation: draw 2.4s .4s cubic-bezier(.5, .1, .3, 1) backwards; }
+    .signal-node { transform-box: fill-box; transform-origin: center; animation: pop .35s ease-out backwards; }
+    .signal-node:nth-of-type(1) { animation-delay: .9s; } .signal-node:nth-of-type(2) { animation-delay: 1.7s; } .signal-node:nth-of-type(3) { animation-delay: 2.5s; }
+    .primary-link span, .text-link span, .link-arrow { transition: translate .2s ease-out; }
+    .primary-link:hover span, .journal-links a:hover .link-arrow { translate: .2rem -.2rem; }
+    .text-link:hover span { translate: .3rem 0; }
+
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+      .section-heading, .result, .study-track li, .journal-links a { animation: rise auto ease-out backwards; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+      .architecture-figure { view-timeline: --figure; }
+      .arch-line { stroke-dasharray: 1; animation: draw auto ease-in-out backwards; animation-timeline: --figure; animation-range: entry 40% cover 45%; }
+      .arch-return, .arch-return-arrow { animation: fade auto linear backwards; animation-timeline: --figure; animation-range: entry 90% cover 50%; }
+    }
+  }
+  @keyframes rise { from { opacity: 0; translate: 0 1.4rem; } }
+  @keyframes draw { from { stroke-dashoffset: 1; } }
+  @keyframes pop { from { opacity: 0; scale: 0; } }
+  @keyframes fade { from { opacity: 0; } }
 </style>

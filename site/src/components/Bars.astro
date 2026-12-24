@@ -40,6 +40,13 @@ const position = (value: number) => `${(value / maximum) * 100}%`;
   .dot:hover { z-index: 1; scale: 1.35; }
   .bar-value { text-align: right; font: .8rem var(--pulse-mono); }
   .chart-axis { display: flex; justify-content: space-between; margin: .5rem 6.25rem 0 11.75rem; border-top: 1px solid var(--pulse-rule); padding-top: .35rem; color: var(--pulse-muted); font: .75rem var(--pulse-mono); }
+  /* Showing a hidden panel restarts these, so switching study or size replays the chart. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bar { transform-origin: left; animation: grow .6s cubic-bezier(.2, .7, .2, 1) backwards; }
+    .dot { animation: appear .3s .45s ease-out backwards; transition: scale .15s ease-out; }
+  }
+  @keyframes grow { from { transform: scaleX(0); } }
+  @keyframes appear { from { opacity: 0; } }
   @container (max-width: 36rem) {
     .bar-row { grid-template-columns: minmax(0, 1fr) auto; gap: 0 .6rem; }
     .bar-value { grid-column: 2; grid-row: 1; }

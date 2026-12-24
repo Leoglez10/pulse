@@ -66,6 +66,8 @@ export const measurements = {
     source: 'docs/data/e01-2026-12-24.json',
     description: 'Blood 0.0.22 on macOS arm64. Each case is shown only within its recorded source size.',
     sizes: e01Metrics,
+    builds: e01Source.samples.length,
+    verified: e01Source.samples.filter((sample) => sample.verified).length,
     compiler: e01Source.compiler,
   },
 };

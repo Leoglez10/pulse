@@ -20,9 +20,9 @@ There is **no installable desktop framework or SDK** here. The repository contai
 - [Review the architecture](docs/architecture.md) and [why the worker is separate](docs/adr/0001-worker-boundary.md).
 - [See the first prototype's acceptance tests](ROADMAP.md) and [security constraints](SECURITY.md).
 
-## Research site preview
+## Research site
 
-`site/` builds these documents and datasets into an Astro Starlight site with search, a benchmark lab and frozen study editions. It is local only; the public pages still come from `docs/`. With Bun and Node installed:
+[Read the site](https://leoglez10.github.io/pulse/). `site/` builds these documents and datasets with Astro Starlight and adds search, a benchmark lab and frozen study editions. Each push to `main` runs the checks and publishes it. To work on it locally with Bun and Node 24:
 
 ```sh
 cd site
