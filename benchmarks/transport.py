@@ -50,7 +50,10 @@ def unframe(data):
             raise ValueError("the worker wrote an oversized frame")
         if len(data) < end:
             break
-        bodies.append(json.loads(data[4:end]))
+        try:
+            bodies.append(json.loads(data[4:end]))
+        except RecursionError:
+            raise ValueError("a frame is nested too deeply") from None
         data = data[end:]
     return bodies, data
 
@@ -173,9 +176,13 @@ def receive(fd):
     return data
 
 
+def payload(size):
+    return "é123456" * (size // 8)
+
+
 def latency(subject, command, size, warmups, samples):
     """Round trips in nanoseconds, one request in flight."""
-    payload = "é123456" * (size // 8)
+    text = payload(size)
     proc = spawn(command)
     killer = threading.Timer(120, proc.kill)
     killer.start()
@@ -186,8 +193,8 @@ def latency(subject, command, size, warmups, samples):
             receive(sink)
         gc.disable()
         for index in range(warmups + samples):
-            message = request(str(index), "echo", {"payload": payload})
-            expected = message if subject == "control" else ok(str(index), payload)
+            message = request(str(index), "echo", {"payload": text})
+            expected = message if subject == "control" else ok(str(index), text)
             start = time.perf_counter_ns()
             written = os.write(source, message)
             if written != len(message):
@@ -264,6 +271,8 @@ class Host:
                 if worker.ready is None:
                     worker.ready = body
                     continue
+                if not isinstance(body, dict):
+                    raise ValueError("a reply is not an object")
                 if body.get("id") not in worker.pending:
                     raise ValueError(f"unsolicited or repeated reply: {body}")
                 name, probe = worker.pending.pop(body["id"])
@@ -295,7 +304,10 @@ class Host:
         if candidate.closed or candidate.ready != READY:
             return False
         candidate.ready_ns = time.perf_counter_ns()
-        self.send(candidate, probe=True)
+        try:
+            self.send(candidate, probe=True)
+        except BrokenPipeError:
+            return False
         self.until(lambda: not candidate.pending)
         return not candidate.pending and not candidate.closed
 
@@ -320,15 +332,25 @@ class Host:
         candidate = self.start(command, greeting)
         if not self.check(candidate):
             self.discard(candidate)
-            return dict(promoted=False, decided_ns=time.perf_counter_ns() - start, gap_ns=self.gap)
+            decided = time.perf_counter_ns()
+            return dict(promoted=False, decided_ns=decided - start, gap_ns=self.close_gap())
         self.active = candidate
         promoted = time.perf_counter_ns()
         if old:
             if not self.until(lambda: not old.pending):
                 raise ValueError("the old worker did not drain")
             self.discard(old, status=0)
+        retired = time.perf_counter_ns()
         return dict(promoted=True, ready_ns=candidate.ready_ns - start, promoted_ns=promoted - start,
-                    retired_ns=time.perf_counter_ns() - start, gap_ns=self.gap)
+                    retired_ns=retired - start, gap_ns=self.close_gap())
+
+    def close_gap(self):
+        """The longest pause, including one still open when the replacement ended."""
+        if self.active:
+            answered = self.replied
+            if not self.until(lambda: self.replied > answered):
+                raise ValueError("replies did not resume after a replacement")
+        return self.gap
 
     def crash(self, command, greeting):
         """Kill the active worker with requests pending, then start another."""
@@ -346,8 +368,7 @@ class Host:
         result = self.replace(command, greeting)
         if not result["promoted"]:
             raise ValueError("no healthy worker after a crash")
-        answered = self.replied
-        self.until(lambda: self.replied > answered)
+        # Promotion waited for a reply under load, so service is back.
         return dict(rejected=self.rejected - before, recovered_ns=time.perf_counter_ns() - start)
 
     def finish(self):
@@ -380,11 +401,13 @@ def replacement(binaries, folder, swaps, faults, report):
     report.update(swaps=[], faults=[], crashes=[])
     names = list(binaries)
     try:
-        host.replace(fresh(binaries[names[0]]), names[0])
+        if not host.replace(fresh(binaries[names[0]]), names[0])["promoted"]:
+            raise ValueError("the first worker did not start")
         for index in range(swaps):
-            host.settle()
             name = names[(index + 1) % 2]
-            row = host.replace(fresh(binaries[name]), name)
+            command = fresh(binaries[name])  # Copy first: the host answers nothing meanwhile.
+            host.settle()
+            row = host.replace(command, name)
             report["swaps"].append(row)
             if not row["promoted"]:
                 raise ValueError("a healthy candidate was not promoted")
@@ -393,16 +416,18 @@ def replacement(binaries, folder, swaps, faults, report):
         report_bench = folder / "bench"
         for index in range(faults):
             for kind in FAULTS:
+                command = candidates[kind]()
                 host.settle()
                 keep = host.active
-                row = dict(kind=kind, **host.replace(candidates[kind](), "Hello"))
+                row = dict(kind=kind, **host.replace(command, "Hello"))
                 report["faults"].append(row)
                 if row["promoted"] or host.active is not keep:
                     raise ValueError(f"a {kind} candidate was promoted")
         for index in range(faults):
-            host.settle()
             name = names[index % 2]
-            report["crashes"].append(host.crash(fresh(binaries[name]), name))
+            command = fresh(binaries[name])
+            host.settle()
+            report["crashes"].append(host.crash(command, name))
         host.settle()
         host.finish()
     finally:

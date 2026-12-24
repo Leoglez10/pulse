@@ -56,7 +56,7 @@ class TransportInstrument(unittest.TestCase):
 
     def test_payloads_have_the_stated_size(self):
         for size in transport.PAYLOADS:
-            self.assertEqual(len(("é123456" * (size // 8)).encode()), size)
+            self.assertEqual(len(transport.payload(size).encode()), size)
 
     def test_host_rejects_a_repeated_reply(self):
         host = self.host()
@@ -70,6 +70,36 @@ class TransportInstrument(unittest.TestCase):
         host = self.host()
         with self.assertRaisesRegex(ValueError, "wrong reply"):
             host.replace(self.stub(1), "Howdy")
+
+    def test_host_keeps_serving_when_a_candidate_dies_after_ready(self):
+        host = self.host()
+        host.replace(self.stub(1), "Hello")
+        keep = host.active
+        deaf = "import os; os.close(0)\n" + STUB.split("while")[0] + "import time; time.sleep(60)"
+        self.assertFalse(host.replace([sys.executable, "-c", deaf], "Hello")["promoted"])
+        self.assertIs(host.active, keep)
+        host.settle(20)
+
+    def test_gap_ends_with_a_reply_after_the_old_worker_left(self):
+        host = self.host()
+        host.replace(self.stub(1), "Hello")
+        host.settle(20)
+        discard, seen = host.discard, []
+
+        def record(worker, status=None):
+            discard(worker, status)
+            seen.append(host.replied)
+        host.discard = record
+        host.replace(self.stub(1), "Hello")
+        self.assertGreater(host.replied, seen[0])
+
+    def test_unusable_json_is_a_value_error(self):
+        with self.assertRaises(ValueError):
+            transport.unframe(transport.frame("[" * 8000))
+        host = self.host()
+        listed = STUB.replace("put(reply)", "put([reply])").replace("COPIES", "1")
+        with self.assertRaisesRegex(ValueError, "not an object"):
+            host.replace([sys.executable, "-c", listed], "Hello")
 
     def test_missing_compiler_never_reports_success(self):
         with tempfile.TemporaryDirectory() as directory:

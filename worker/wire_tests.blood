@@ -135,6 +135,14 @@ test "echo returns its payload at the frame limit and never exceeds it" {
     assert out.len() <= MAX_BODY + 4
 }
 
+test "a reply over the frame limit becomes a fixed error" {
+    let value = ""
+    for _ in 0..MAX_BODY { value.push("a") }
+    let out = std.bytes.Bytes.new()
+    reply("1", value, mut out)
+    assert out.to_str_range(4, out.len())? == "{\"v\":1,\"id\":\"1\",\"ok\":false,\"error\":\"REPLY_TOO_LARGE\"}"
+}
+
 test "input that ends inside a frame is truncated" {
     let input = std.bytes.Bytes.new()
     finish(input)?
