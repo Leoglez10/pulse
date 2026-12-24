@@ -130,9 +130,10 @@ class Session:
 
 
 def lost(before, after):
-    """Names each part of the page's state that changed."""
-    names = [name for name in (*KEPT, "window") if before.get(name) != after.get(name)]
-    return "changed: " + ", ".join(names) if names else None
+    """Describes each part of the page's state that changed."""
+    changes = [f"{name} {before.get(name)!r} to {after.get(name)!r}"
+               for name in (*KEPT, "window") if before.get(name) != after.get(name)]
+    return "changed: " + ", ".join(changes) if changes else None
 
 
 def edit(session, word):

@@ -82,6 +82,7 @@ final class App {
         NSApplication.shared.setActivationPolicy(options.study ? .accessory : .regular)
         if options.study {
             window.window.level = .floating  // WebKit stops painting a window that others cover.
+            window.window.ignoresMouseEvents = true  // Someone using the Mac must not change the page.
             listen()
         }
         let top = NSScreen.main?.visibleFrame.maxY ?? 800

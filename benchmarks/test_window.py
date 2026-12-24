@@ -32,7 +32,7 @@ class WindowInstrument(unittest.TestCase):
         before = dict(window.SETUP, nonce="a", window=1)
         self.assertIsNone(window.lost(before, dict(before)))
         for name, value in dict(nonce="b", count="Count: 0", draft="", scroll=0, window=2).items():
-            self.assertEqual(window.lost(before, {**before, name: value}), f"changed: {name}")
+            self.assertEqual(window.lost(before, {**before, name: value}), f"changed: {name} {before[name]!r} to {value!r}")
 
     def test_a_missing_tool_never_reports_success(self):
         with tempfile.TemporaryDirectory() as directory:
