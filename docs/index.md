@@ -54,6 +54,20 @@ Observe one fresh-package build per size. Then measure five blocks, each contain
 
 The pilot tests the instrument, not a performance threshold. Report medians, not a credible population tail from five trials. Only after checking correctness, expand to 10k, 50k and 100k lines in separate sessions. Randomize size order, include multiple independent packages, measure diagnostic latency and peak memory, and contrast synthetic fan-out with realistic command modules. Use the [comparison rules](benchmarks.md) for confirmatory runs.
 
+### E02 protocol, recorded before the pilot
+
+E02 asks whether a framed pipe can carry commands safely, what one exchange costs and whether a worker can be replaced while requests are pending. The first step of the [roadmap](../ROADMAP.md) supplies the worker; a Python driver stands in for the future Swift host. No WebView, watcher or compiler time is included.
+
+**Subject.** A release build of the `worker` package with the installed Blood 0.0.22. Each frame is a four-byte unsigned big-endian length and one UTF-8 JSON object of at most 16 KiB. The product entry registers only `greet`. A separate benchmark entry adds `echo`, which returns its payload unchanged.
+
+**Part A, conformance.** Send split, merged, malformed, extra-key, duplicate-key, wrong-type, oversized, truncated, non-UTF-8 and unknown-command input to the product entry. A request with a valid envelope and a bad argument gets one fixed error and the worker keeps serving. A broken frame or envelope ends the worker with status 2 after it answers the requests that came before. Standard output must contain frames only. One failed case fails the study and blocks the bridge.
+
+**Part B, latency.** Time one request at a time, from before the write until the whole reply is read, with payloads of 32 B, 1 KiB and 8 KiB. In each of five sessions start a fresh process per cell, discard 1,000 exchanges and keep 10,000. Shuffle cell order with a recorded seed. `/bin/cat` returning the same bytes is the control: it measures the pipes, the scheduler and the driver. Decode and compare every reply outside the timed interval. Summarize each session first, then report the median across sessions. Requests within a session are not independent trials.
+
+**Part C, replacement.** Keep 16 `greet` requests pending. Start a candidate with a different greeting, require its ready frame and one correct reply, route new requests to it, then let the old worker finish and exit. Repeat 30 times. Also offer candidates that exit at once, never become ready or announce another command list, 10 times each, and kill the active worker under load 10 times. Every request must end exactly once, as a correct reply from the worker that received it or as one `BACKEND_RESTARTED` error. Nothing is sent twice. Both workers are built in advance.
+
+**Decision rules.** Attach the bridge only if every case in A and C passes. If the session p95 reaches 1 ms at any payload, test batching before adding commands. If replies pause for 100 ms or more during a healthy replacement, revisit the switch. Throughput is left for a later run.
+
 ## 5. Analysis and limitations
 
 ### E01 · compiler pilot, 2026-12-24
