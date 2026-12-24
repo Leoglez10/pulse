@@ -68,6 +68,24 @@ E02 asks whether a framed pipe can carry commands safely, what one exchange cost
 
 **Decision rules.** Attach the bridge only if every case in A and C passes. If the session p95 reaches 1 ms at any payload, test batching before adding commands. If replies pause for 100 ms or more during a healthy replacement, revisit the switch. Throughput is left for a later run.
 
+### E03 protocol, recorded before the pilot
+
+E03 asks whether a developer can save a Blood file and see the new result in the same window, without losing the page's state, and where the time goes. It covers steps S2 to S5 of the [roadmap](../ROADMAP.md).
+
+**Subject.** A Swift host owns one AppKit window and one WKWebView. It starts Vite on a fixed loopback port, loads one React page from it, watches the `worker` sources, makes a development build after each change and replaces the Blood worker only when the new one is healthy. The page has a counter, a name field, a draft field, a scroll position and a random document nonce. Beside the greeting it paints two color patches derived from the greeting text.
+
+**Observed pixels.** The host captures its own window with ScreenCaptureKit. A revision counts as visible at the display time of the first captured frame whose patches match the greeting that the worker returned. This observes the image macOS composes, not the light from the panel, and it checks the patches, not the letters. Capture runs at up to 120 frames per second, so each time can be late by about one frame. All events share one monotonic clock with the external driver that saves the file.
+
+**Part A, isolation and bridge.** Automated tests with a real WKWebView must show that a wrong port, a child frame, a new window and an external navigation are denied, and that only the main frame of the exact origin can call `greet`. Unknown commands, extra keys, wrong types and names outside 1 to 128 UTF-8 bytes get one fixed error. A stale or unsolicited worker reply never reaches the page.
+
+**Part B, failures.** In a running window, save a syntax error, a worker that exits at once, one that never becomes ready and one that announces another command list, and kill the active worker. Do each 5 times. Then save five revisions 50 ms apart, 5 times. Also save an unchanged file 10 times, which must start no build. After every case the page must show the greeting of the last healthy revision, its state must be intact, and only one worker may remain alive.
+
+**Part C, timing.** Run five sessions, each with a fresh host, a fresh copy of the sources and an empty project store. Record launch to first visible greeting. Then make 3 warmup edits and 10 measured edits of the greeting literal, at fixed length, waiting 500 ms after each result. For each edit record save, detection, build start and end, worker launch, ready frame, promotion, reply and visible pixels. After promotion, launch the same binary a second time and time its ready frame, to separate the cost of the first run of a new file.
+
+**State check.** Before the edits, set the counter to 7, fill the draft and scroll the page. After every edit and every failure, the window number, nonce, counter, draft and scroll position must be unchanged. One lost value fails that trial, whatever its speed.
+
+**Decision rules.** The design advances to E04 only if every case in A and B passes and all 50 measured edits keep their state. The proposed limits are a build p95 under 1 s and a save-to-visible p95 under 2 s. Summarize each session first, then report the median across sessions, and also the p95 over all 50 edits. If worker launch is more than half of the median save-to-visible time, study it before adding commands.
+
 ## 5. Analysis and limitations
 
 ### E01 · compiler pilot, 2026-12-24
