@@ -1,0 +1,12 @@
+{
+  "name": "pulse-ui",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}
