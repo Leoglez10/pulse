@@ -40,8 +40,8 @@ The worker executable was 440,419 bytes (dev). Separate arithmetic artifacts wer
 
 Choose [C for the prototype](adr/0001-worker-boundary.md). The largest uncertainty is not whether the compiler emits native code. It is whether real edits become visible quickly, *without UI or request loss*, and whether Blood contributes to that result. A persistent shell might give the same benefit to another language.
 
-1. First prove [the smallest end-to-end loop](../ROADMAP.md) with a fixed command and a visible counter.
+1. First prove [the smallest end-to-end loop](https://github.com/Leoglez10/pulse/blob/main/ROADMAP.md) with a fixed command and a visible counter.
 2. Then hold the host and protocol fixed and swap only the worker implementation. Compare that control separately from the [framework benchmark](benchmarks.md).
 3. If the control matches Blood, credit the architecture, not the language. If the benefit disappears at realistic scale or requires weakening validation, stop before investing in packaging and plugins.
 
-See [Blood evidence](blood-feasibility.md), [eight source comparisons](competitors.md), [architecture](architecture.md) and [security gates](../SECURITY.md).
+See [Blood evidence](blood-feasibility.md), [eight source comparisons](competitors.md), [architecture](architecture.md) and [security gates](https://github.com/Leoglez10/pulse/blob/main/SECURITY.md).

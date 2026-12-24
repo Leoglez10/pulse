@@ -20,7 +20,7 @@ The worker owns application logic, not window handles. The host owns sender iden
 ## One request, end to end
 
 1. Load only the supervised Vite origin. Keep the backend directory outside Vite's reload graph. Use a [WebKit reply handler](https://developer.apple.com/documentation/webkit/wkscriptmessagehandlerwithreply); validate the actual WebView, main frame and [security origin](https://developer.apple.com/documentation/webkit/wkframeinfo/securityorigin). These API declarations were checked in the local SDK, not exercised in a live page.
-2. The host assigns an opaque string ID and binds it to the current document and worker generation. Never trust IDs, permissions or identity supplied by page code. Enforce [limits](../SECURITY.md) on both boundaries.
+2. The host assigns an opaque string ID and binds it to the current document and worker generation. Never trust IDs, permissions or identity supplied by page code. Enforce [limits](https://github.com/Leoglez10/pulse/blob/main/SECURITY.md) on both boundaries.
 3. Exchange one UTF-8 JSON object per **four-byte unsigned big-endian length** plus body. Read exactly the header, check size before allocating, accumulate partial data, process consecutive frames and handle short writes. Reject truncation; never infer boundaries from reads. No logs on stdout.
 4. The worker checks protocol version, explicit command and closed argument schema, then calls Blood. Return data or a stable error, never generated JavaScript. The host verifies response shape and pending ID, resolves once on the main thread and drops stale replies.
 

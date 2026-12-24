@@ -1,10 +1,10 @@
 # Publication and citation plan
 
-**Local draft. No live site, archived release or DOI is asserted.** Keep one authoritative copy. Git identifies the experiment revision, GitHub Pages presents the latest manuscript, and Zenodo preserves a frozen research edition.
+**The [reading edition](https://leoglez10.github.io/pulse/) is live. No Zenodo record or DOI has been published.** Git identifies the experiment revision. Pages presents the latest manuscript. A future Zenodo deposit will preserve a frozen research edition.
 
 ## Reading edition · GitHub Pages
 
-After the owner approves publication, select the published branch and `/docs` in [Pages settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). The [entry point](index.md) is Markdown. Verify the resulting project URL, internal links and downloadable datasets from a signed-out browser. Until then, read the same files in Git. Do not place private notes or credentials under the publishing root.
+GitHub Pages publishes [the manuscript](index.md) from the `/docs` directory on `main`. After each deployment, check the public site, navigation and downloadable datasets without signing in. Link to repository files outside `/docs` with full GitHub URLs. Keep private notes and credentials out of the publishing directory.
 
 ## Archival edition · Zenodo
 
