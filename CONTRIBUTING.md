@@ -9,4 +9,4 @@ Start with a falsifiable question. For example: *Does this compiler version reje
 
 Use English for repository material and Conventional Commits. Keep one reviewable concern per change. A design proposal does not authorize a release, external publication or dependency installation. Check [security guidance](SECURITY.md) before sharing failures.
 
-No repository-wide build or test command exists in Phase 0.
+The [compiler pilot](benchmarks/README.md) has an integration suite: `python3 -B -m unittest discover -s benchmarks`. No framework build exists yet.
